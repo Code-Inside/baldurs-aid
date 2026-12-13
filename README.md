@@ -35,6 +35,20 @@ View the result on http://localhost:8377:
 dotnet run -c Release --project src/BaldursAid -- serve
 ```
 
+## Deploy
+
+The result is a static site. Because the generated files are not part of the repository, it
+is built locally and then pushed to GitHub Pages:
+
+```powershell
+.\deploy.ps1
+```
+
+This overwrites the branch `gh-pages` with a single commit that contains `site/`. Set it up
+once under *Settings > Pages > Deploy from a branch*. Note that this puts the generated game
+graphics and texts into that branch; to keep them out of this repository, pass the URL of
+another repository: `.\deploy.ps1 -Remote https://github.com/<user>/<repo>.git`.
+
 ## Layout
 
 | Path | Content |
@@ -44,7 +58,8 @@ dotnet run -c Release --project src/BaldursAid -- serve
 | `src/BaldursAid/Spells/` | Reads spells and effects, colours figures |
 | `src/BaldursAid/Scenes/` | Assembles the scene of a spell frame by frame |
 | `src/BaldursAid/SiteBuilder.cs` | Writes the images and `site/data.js` |
-| `site/index.html` | The web app (no framework, DE/EN) |
+| `site/index.html`, `site/logo.svg` | The web app (no framework, EN/DE) and its logo |
+| `deploy.ps1` | Publishes `site/` to GitHub Pages |
 | `fixes/<type>/<level>/<name>.json` | Manual corrections for single spells |
 | `data/ratings.json` | Tier ratings with a link to the video they come from |
 
