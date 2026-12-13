@@ -1,76 +1,73 @@
 # Baldur's Aid
 
-„Ah, das war der Zauber.“ – eine kleine Web-App, die für jeden Zauber aus
-*Baldur's Gate II: Enhanced Edition* zeigt, wie er im Spiel aussieht: Wirken, Flug,
-Einschlag, dazu Icon, Beschreibung, Gegenwehr und eine Community-Einstufung.
+"Ah, so that was the spell." A small web app that shows what every spell of
+*Baldur's Gate II: Enhanced Edition* looks like in the game: casting, flight and impact,
+plus icon, description, counters and a community rating.
 
-Inoffizielles Fan-Projekt. **Dieses Repository enthält keine Spieldaten.** Grafiken und
-Texte werden lokal aus einer eigenen Installation des Spiels erzeugt und sind über
-`.gitignore` ausgeschlossen.
+Unofficial fan project. **This repository contains no game data.** Graphics and texts are
+generated locally from your own installation of the game and are excluded via `.gitignore`.
 
-## Voraussetzungen
+## Requirements
 
-- Eine installierte Kopie von Baldur's Gate II: Enhanced Edition
-- Python 3.11 oder neuer
+- An installed copy of Baldur's Gate II: Enhanced Edition
+- .NET SDK 10 or newer
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\pip install -r requirements.txt
-```
-
-Der Spielordner wird am Steam-Standardpfad gesucht. Liegt das Spiel woanders:
+The game folder is looked up at the Steam default path. If the game is somewhere else:
 
 ```powershell
-$env:BG2EE_PATH = "D:\Spiele\Baldur's Gate II Enhanced Edition"
+$env:BG2EE_PATH = "D:\Games\Baldur's Gate II Enhanced Edition"
 ```
 
-## Bauen
+## Build
 
 ```powershell
-.\.venv\Scripts\python build.py                        # alle Zauber (rund 10 Minuten)
-.\.venv\Scripts\python build.py --klein                # kleine Auswahl zum Testen
-.\.venv\Scripts\python build.py "Magisches Geschoss"   # nur einzelne Zauber neu bauen
+dotnet run -c Release --project src/BaldursAid -- build                    # all spells (about 1.5 minutes)
+dotnet run -c Release --project src/BaldursAid -- build --small            # a small selection for testing
+dotnet run -c Release --project src/BaldursAid -- build "Magic Missile"    # rebuild single spells only
 ```
 
-Beim Einzelbau genügt der deutsche oder englische Name, auch ungefähr geschrieben, oder
-das Kürzel (`SPWI112`). Der Build braucht kein Internet.
+A single build accepts the German or English name, also approximately spelled, or the
+resource name (`SPWI112`). The build needs no internet.
 
-Ansehen:
+View the result on http://localhost:8377:
 
 ```powershell
-.\.venv\Scripts\python -m http.server 8377 --directory site
+dotnet run -c Release --project src/BaldursAid -- serve
 ```
 
-## Aufbau
+## Layout
 
-| Pfad | Inhalt |
+| Path | Content |
 |---|---|
-| `ie.py` | Leser für die Spielformate (KEY/BIFF, TLK, BAM) |
-| `render.py` | Figur einfärben, Zauber und Effekte lesen |
-| `build.py` | Szenen zusammensetzen, Bilder und `site/data.js` schreiben |
-| `site/index.html` | Die Web-App (ohne Framework, DE/EN) |
-| `fixes/<typ>/<grad>/<name>.json` | Korrekturen von Hand für einzelne Zauber |
-| `data/ratings.json` | Tier-Einstufungen, fertig abgelegt |
-| `tools/fetch_ratings.py` | Erzeugt `data/ratings.json` neu (nicht Teil des Builds) |
+| `src/BaldursAid/InfinityEngine/` | Readers for the game formats (KEY/BIFF, TLK, BAM) |
+| `src/BaldursAid/Imaging/` | RGBA image with compositing; PNG and WebP files |
+| `src/BaldursAid/Spells/` | Reads spells and effects, colours figures |
+| `src/BaldursAid/Scenes/` | Assembles the scene of a spell frame by frame |
+| `src/BaldursAid/SiteBuilder.cs` | Writes the images and `site/data.js` |
+| `site/index.html` | The web app (no framework, DE/EN) |
+| `fixes/<type>/<level>/<name>.json` | Manual corrections for single spells |
+| `data/ratings.json` | Tier ratings with a link to the video they come from |
 
-Erzeugt und nicht im Repository: `site/assets/spells/<typ>/<grad>/<name>/` (Bilder je
-Zauber), `site/data.js`, `out/` (Kontrollbilder), `zauber-index.tsv` (Nachschlageliste).
+Generated and not part of the repository: `site/assets/spells/<type>/<level>/<name>/`
+(images per spell), `site/data.js`, `out/` (contact sheets for checking, error list),
+`spell-index.tsv` (lookup list).
 
-## Einen Zauber korrigieren
+## Correcting a spell
 
-Manche Effekte sind fest im Spiel eingebaut und stehen nicht in den Dateien. Dafür gibt
-es je Zauber eine optionale Korrekturdatei, zum Beispiel `fixes/arcane/2/blur.json`:
+Some effects are hardcoded in the game and do not appear in its files. For these there is
+an optional fix file per spell, for example `fixes/arcane/2/blur.json`:
 
 ```json
-{ "blur": true, "note": "Nachbilder zeichnet die Engine selbst, hier nachgestellt" }
+{ "blur": true, "note": "Opcode 65: the engine draws the after-images itself, re-created here" }
 ```
 
-Mögliche Schlüssel: `effects` (Effekte am Ziel), `center` (Effekte in der Flächenmitte
-bzw. am Zaubernden), `projectile`, `scene` (`self`, `single`, `area`, `summon`),
-`mirror`, `blur`, `icons`, `note`. Danach den Zauber einzeln neu bauen.
+Possible keys: `effects` (effects on the target), `center` (effects in the centre of the
+area or on the caster), `projectile`, `scene` (`self`, `single`, `area`, `summon`),
+`mirror`, `blur`, `icons`, `note`. Rebuild the spell afterwards.
 
-## Quellen und Rechte
+## Sources and rights
 
-- Baldur's Gate, alle Spielgrafiken und -texte gehören Wizards of the Coast und Beamdog.
-- Die Einstufungen stammen aus Davaeorns „Arcane Spell Guide“ und „Divine Spell Guide“
-  auf YouTube und sind für das SCS-Mod auf hoher Schwierigkeit gedacht.
+- Baldur's Gate and all game graphics and texts belong to Wizards of the Coast and Beamdog.
+- The ratings come from Davaeorn's "Arcane Spell Guide" and "Divine Spell Guide" on
+  YouTube and are meant for the SCS mod on high difficulty. `data/ratings.json` is a
+  one-time snapshot of the tier lists in the video descriptions; each entry links its video.

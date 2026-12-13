@@ -22,7 +22,7 @@
     border-left: 3px solid var(--stone-lo); border-right: 3px solid var(--stone-lo);
     background: repeating-linear-gradient(115deg, rgba(255,255,255,.018) 0 3px, transparent 3px 9px), var(--stone); }
 
-  /* ---------- Steinknopf wie im Spiel: erhaben, gedrückt = eingelassen mit Goldschrift */
+  /* ---------- Stone button as in the game: raised; pressed = sunken with gold lettering */
   .plate { color: #d8c9a0; font-size: 12.5px; letter-spacing: .6px; padding: 5px 10px; border-radius: 2px; text-align: center; white-space: nowrap;
     background: linear-gradient(180deg, #4b4136, #2c2620 55%, #231e19); border: 1px solid #0b0907;
     box-shadow: inset 0 1px 0 #7a6c58, inset 1px 0 0 #564b3d, inset -1px 0 0 #1a1612, inset 0 -1px 0 #14110e, 0 1px 2px rgba(0,0,0,.6);
@@ -32,7 +32,7 @@
     box-shadow: inset 0 2px 5px #000, 0 0 8px rgba(240,215,138,.3); }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 6px currentColor; flex: none; }
 
-  /* ---------- Seitenleiste */
+  /* ---------- Sidebar */
   nav { background: linear-gradient(90deg, var(--stone-lo), var(--stone-mid) 60%, var(--stone-lo)); border-right: 2px solid var(--stone-lo);
     box-shadow: inset -3px 0 0 var(--stone-hi); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; align-items: center;
     position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; }
@@ -47,7 +47,7 @@
   .lang { margin-top: auto; display: flex; gap: 4px; width: 100%; padding-top: 14px; }
   .lang .plate { flex: 1; padding-inline: 0; }
 
-  /* ---------- Kopf */
+  /* ---------- Header */
   main { padding: 0 22px 30px; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
   .title { margin: 14px 0 12px; padding: 10px 16px; text-align: center; background: linear-gradient(180deg, #0a0a0c, #17171b);
     border: 2px solid var(--stone-lo); box-shadow: 0 0 0 1px var(--stone-hi), inset 0 0 18px #000; border-radius: 4px; }
@@ -55,7 +55,7 @@
     background: linear-gradient(180deg, #eef4ff, var(--steel) 45%, #6f7f99); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .title p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
-  /* ---------- Filter: eingelassene Tafel mit Goldrand */
+  /* ---------- Filter: sunken panel with a gold border */
   .filters { padding: 10px 12px; border-radius: 3px; display: grid; gap: 8px;
     background: linear-gradient(180deg, #1b1814, #221e19); border: 1px solid #0b0907;
     box-shadow: inset 0 2px 6px #000, 0 0 0 1px #6b5a34, 0 0 0 3px #1a1612, 0 0 0 4px var(--stone-hi); margin: 4px 4px 6px; }
@@ -66,7 +66,7 @@
     box-shadow: inset 0 2px 4px #000, 0 0 0 1px #5a4c33; }
   input[type=search]::placeholder { color: #7d735f; font-style: italic; }
 
-  /* ---------- Liste auf Pergament */
+  /* ---------- List on parchment */
   #list { flex: 1; }
   h3.sec { margin: 22px 0 8px; font-size: 14px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-hi);
     display: flex; align-items: center; gap: 6px; }
@@ -126,7 +126,7 @@
   .todo { color: var(--ink-soft); font-style: italic; margin: 0; }
   .info .note { color: var(--ink-soft); }
 
-  /* ---------- Schmale Bildschirme */
+  /* ---------- Narrow screens */
   @media (max-width: 820px) {
     .frame { grid-template-columns: 1fr; border: 0; }
     nav { position: sticky; top: 0; z-index: 4; height: auto; flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; overflow-x: auto;
@@ -205,10 +205,10 @@
 
 <script src="data.js"></script>
 <script>
-// ---------- Einstellungen: Links hier eintragen
+// ---------- Settings: enter links here
 const LINKS = { imprint: "#", github: "#" };
 
-// ---------- Texte der Oberfläche. Neue Sprache: Block kopieren, übersetzen, Knopf in .lang ergänzen.
+// ---------- UI texts. New language: copy a block, translate it, add a button to .lang.
 const I18N = {
   de: {
     pageTitle: "BG2 Zauber erkennen", arcane: "Arkane Zauber", priest: "Priesterzauber", bookArcane: "Magierbuch", bookPriest: "Priesterrolle",
@@ -255,14 +255,14 @@ let lang = "de";
 try { lang = localStorage.getItem("lang") || ((navigator.language || "de").startsWith("de") ? "de" : "en"); } catch (e) {}
 if (!I18N[lang]) lang = "de";
 const T = () => I18N[lang];
-const L = o => (o && (o[lang] || o.de)) || "";   // Text aus den Spieldaten in der gewählten Sprache
+const L = o => (o && (o[lang] || o.de)) || "";   // text from the game data in the selected language
 
 const SPELLS = window.SPELLS, FPS = 15;
 const TIERS = ["S", "A", "B", "C", "X", "RP", "Spezial", "–"];
 const state = { type: "arcane", group: "level", school: null, cls: null, scene: null, persist: false, q: "" };
 const tierOf = s => (s.ratings && s.ratings[0] ? s.ratings[0].tier : "–");
-// Ein volles Blatt belegt dekodiert rund 30 MB. Deshalb: in der Liste das halb so grosse Vorschau-Blatt (nur für sichtbare
-// Zeilen im Speicher), das volle Blatt nur für den einen Zauber, der gerade in der Detailansicht offen ist.
+// A full sheet takes about 30 MB once decoded. Therefore: the list uses the preview sheet of half the size (in memory
+// for visible rows only), the full sheet is loaded just for the one spell that is open in the detail view.
 const sheets = {}, previews = {};
 let fullSheet = null;
 function sheet(s) { if (!fullSheet || fullSheet.id !== s.id) { const i = new Image(); i.src = s.sheet; fullSheet = { id: s.id, img: i }; } return fullSheet.img; }
@@ -282,7 +282,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const dot = c => { const d = el("span", { class: "dot" }); d.style.background = c; d.style.color = c; return d; };
 const tierBadge = s => { const t = tierOf(s); return t === "–" ? "" : el("span", { class: "tier", "data-t": t, title: T().ratedBy(s.ratings[0].source), text: t }); };
 
-// ---------- Menü und Filter
+// ---------- Menu and filters
 function chips(host, items, key) {
   host.replaceChildren();
   for (const [value, label, color] of items) {
@@ -301,11 +301,11 @@ document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang =
 document.getElementById("l-imprint").href = LINKS.imprint;
 document.getElementById("l-github").href = LINKS.github;
 
-// ---------- Liste: Animation läuft, solange die Zeile sichtbar ist
+// ---------- List: the animation runs while the row is visible
 const visible = new Map();
 const watcher = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) visible.set(e.target, e.target._spell);
-  else { visible.delete(e.target); delete previews[e.target._spell.id]; }   // Speicher wieder freigeben
+  else { visible.delete(e.target); delete previews[e.target._spell.id]; }   // free the memory again
 }), { rootMargin: "200px" });
 let clock = 0;
 setInterval(() => { clock++; if (!document.hidden && !dlg.open) visible.forEach((s, c) => draw(c, s, clock % s.frames, true)); }, 1000 / FPS);
@@ -344,7 +344,7 @@ function render() {
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll(".book").forEach(b => { const on = b.dataset.type === state.type; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", t[b.dataset.type]);
     b.querySelector("img").src = `assets/menu_${b.dataset.type}${on ? "_on" : ""}.png`; });
-  // Schule spielt nur bei arkanen Zaubern eine Rolle (Spezialisierung, Schutz vor einer Schule)
+  // the school only matters for arcane spells (specialization, protection from a school)
   const arcane = state.type === "arcane";
   document.getElementById("row-school").hidden = !arcane;
   document.getElementById("row-class").hidden = arcane;
@@ -364,7 +364,7 @@ function renderList() {
     && (!state.persist || s.persistent) && (!state.q || L(s.name).toLowerCase().includes(state.q)));
   const host = document.getElementById("list");
   visible.clear(); watcher.disconnect(); host.replaceChildren();
-  for (const id in previews) delete previews[id];   // Vorschau-Blätter der alten Liste freigeben
+  for (const id in previews) delete previews[id];   // release the preview sheets of the old list
   if (!list.length) { host.append(el("p", { class: "empty", text: SPELLS.some(s => s.type === state.type) ? t.noMatch : t.noPriest })); return; }
   const g = GROUPS[state.group], groups = new Map();
   for (const s of list) { const k = g.key(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
@@ -425,7 +425,7 @@ function open(s) {
 
   info.append(el("h4", { text: t.hCounter }));
   const kd = el("dl");
-  // Zaubername als Link, wenn der Zauber in der Sammlung ist
+  // spell name as a link if the spell is part of the collection
   const spellRef = (r, suffix = "") => { const target = SPELLS.find(x => x.id === r.id);
     if (!target) return L(r) + suffix;
     const b = el("button", { class: "spell-link", text: L(r) + suffix }); b.onclick = () => open(target); return b; };
