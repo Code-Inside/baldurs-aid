@@ -1,0 +1,12 @@
+# Aus den Spieldateien erzeugt (Grafiken, Icons, Beschreibungstexte): urheberrechtlich geschuetzt,
+# gehoert nicht ins oeffentliche Repository. Wird mit "python build.py" lokal neu erzeugt.
+site/assets/
+site/data.js
+out/
+
+# (Die Videobeschreibungen im Wortlaut legt tools/fetch_ratings.py in out/ ab, also ebenfalls ausgeschlossen.)
+
+.venv/
+__pycache__/
+.claude/
+zauber-index.tsv

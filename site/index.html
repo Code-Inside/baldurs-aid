@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BG2 Zauber erkennen</title>
+<style>
+  :root {
+    --stone: #2a2621; --stone-hi: #4a4338; --stone-lo: #15120f; --stone-mid: #35302a;
+    --gold: #c9a24a; --gold-hi: #f0d78a; --steel: #b9c7dc;
+    --parch: #dbc79a; --parch-hi: #ecdcb4; --parch-lo: #b89f6c; --ink: #2c2013; --ink-soft: #5d4a2f;
+    --stage: #0d0e12; --text: #e6dfcc; --muted: #a89f8a;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; color: var(--text); font: 15px/1.5 Georgia, "Times New Roman", serif;
+    background: #0b0a09 radial-gradient(ellipse at 50% 0%, #2b251d 0%, #0b0a09 70%); }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+  .frame { display: grid; grid-template-columns: 132px minmax(0, 1fr); min-height: 100%; max-width: 1500px; margin: 0 auto;
+    border-left: 3px solid var(--stone-lo); border-right: 3px solid var(--stone-lo);
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,.018) 0 3px, transparent 3px 9px), var(--stone); }
+
+  /* ---------- Steinknopf wie im Spiel: erhaben, gedrückt = eingelassen mit Goldschrift */
+  .plate { color: #d8c9a0; font-size: 12.5px; letter-spacing: .6px; padding: 5px 10px; border-radius: 2px; text-align: center; white-space: nowrap;
+    background: linear-gradient(180deg, #4b4136, #2c2620 55%, #231e19); border: 1px solid #0b0907;
+    box-shadow: inset 0 1px 0 #7a6c58, inset 1px 0 0 #564b3d, inset -1px 0 0 #1a1612, inset 0 -1px 0 #14110e, 0 1px 2px rgba(0,0,0,.6);
+    text-shadow: 0 1px 0 #000; display: inline-flex; align-items: center; justify-content: center; }
+  .plate:hover { color: var(--gold-hi); }
+  .plate[aria-pressed="true"] { color: var(--gold-hi); background: linear-gradient(180deg, #14110e, #2a231b); border-color: var(--gold);
+    box-shadow: inset 0 2px 5px #000, 0 0 8px rgba(240,215,138,.3); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 6px currentColor; flex: none; }
+
+  /* ---------- Seitenleiste */
+  nav { background: linear-gradient(90deg, var(--stone-lo), var(--stone-mid) 60%, var(--stone-lo)); border-right: 2px solid var(--stone-lo);
+    box-shadow: inset -3px 0 0 var(--stone-hi); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; align-items: center;
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; }
+  .book { background: none; border: 0; padding: 0; display: grid; justify-items: center; gap: 2px; color: var(--muted); font-size: 12px; width: 100%; }
+  .book img { width: 100px; height: auto; image-rendering: pixelated; display: block; filter: saturate(.75) brightness(.8); }
+  .book[aria-pressed="true"] { color: var(--gold-hi); }
+  .book[aria-pressed="true"] img { filter: none; box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(240,215,138,.45); }
+  .book:hover img { filter: none; }
+  nav h2 { margin: 14px 0 4px; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--gold); font-weight: 400; width: 100%; text-align: center;
+    border-top: 1px solid var(--stone-hi); padding-top: 12px; }
+  nav .plate { width: 100%; white-space: normal; }
+  .lang { margin-top: auto; display: flex; gap: 4px; width: 100%; padding-top: 14px; }
+  .lang .plate { flex: 1; padding-inline: 0; }
+
+  /* ---------- Kopf */
+  main { padding: 0 22px 30px; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+  .title { margin: 14px 0 12px; padding: 10px 16px; text-align: center; background: linear-gradient(180deg, #0a0a0c, #17171b);
+    border: 2px solid var(--stone-lo); box-shadow: 0 0 0 1px var(--stone-hi), inset 0 0 18px #000; border-radius: 4px; }
+  .title h1 { margin: 0; font-size: 22px; font-weight: 400; letter-spacing: 7px; text-transform: uppercase;
+    background: linear-gradient(180deg, #eef4ff, var(--steel) 45%, #6f7f99); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .title p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+  /* ---------- Filter: eingelassene Tafel mit Goldrand */
+  .filters { padding: 10px 12px; border-radius: 3px; display: grid; gap: 8px;
+    background: linear-gradient(180deg, #1b1814, #221e19); border: 1px solid #0b0907;
+    box-shadow: inset 0 2px 6px #000, 0 0 0 1px #6b5a34, 0 0 0 3px #1a1612, 0 0 0 4px var(--stone-hi); margin: 4px 4px 6px; }
+  .frow { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: center; }
+  .frow > span { color: var(--gold); font-size: 11px; text-transform: uppercase; letter-spacing: 1.6px; text-shadow: 0 1px 0 #000; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  input[type=search] { font: inherit; font-size: 13px; color: var(--gold-hi); background: #0c0b09; border: 1px solid #0b0907; border-radius: 2px; padding: 5px 10px; width: min(240px, 100%);
+    box-shadow: inset 0 2px 4px #000, 0 0 0 1px #5a4c33; }
+  input[type=search]::placeholder { color: #7d735f; font-style: italic; }
+
+  /* ---------- Liste auf Pergament */
+  #list { flex: 1; }
+  h3.sec { margin: 22px 0 8px; font-size: 14px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-hi);
+    display: flex; align-items: center; gap: 6px; }
+  h3.sec::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); margin-left: 8px; }
+  .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 10px; }
+  .spell { display: grid; grid-template-columns: minmax(0, 1fr) 190px; text-align: left; padding: 0; width: 100%; color: var(--ink);
+    background: linear-gradient(135deg, var(--parch-hi), var(--parch) 55%, var(--parch-lo)); border: 2px solid #1a140c; border-radius: 4px;
+    box-shadow: 0 0 0 1px var(--stone-hi), 0 3px 8px rgba(0,0,0,.5); overflow: hidden; }
+  .spell:hover { box-shadow: 0 0 0 1px var(--gold-hi), 0 3px 12px rgba(0,0,0,.6); }
+  .spell .txt { padding: 9px 11px; min-width: 0; }
+  .spell .head { display: flex; gap: 9px; align-items: center; }
+  .spell .head img { width: 40px; height: 40px; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; padding: 3px; }
+  .spell .name { font-size: 16px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .spell .sub { font-size: 12.5px; color: var(--ink-soft); }
+  .spell .cue { margin: 7px 0 0; font-size: 13px; }
+  .tier { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 3px; font: 700 13px system-ui, sans-serif;
+    color: #fff; border: 1px solid rgba(0,0,0,.45); margin-left: auto; flex: none; }
+  .tier[data-t="S"] { background: #a8322a; } .tier[data-t="A"] { background: #b56a1f; } .tier[data-t="B"] { background: #86802a; }
+  .tier[data-t="C"] { background: #4d6b4a; } .tier[data-t="RP"], .tier[data-t="Spezial"] { background: #4f5a78; } .tier[data-t="X"] { background: #4a4a4a; }
+  .stage { background: radial-gradient(ellipse at 50% 75%, #20242e, var(--stage) 75%); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .spell .stage { border-left: 2px solid #1a140c; height: 120px; }
+  canvas { image-rendering: pixelated; display: block; max-width: 100%; }
+  .empty { color: var(--muted); padding: 36px 0; font-style: italic; }
+
+  footer { margin-top: 34px; padding-top: 12px; border-top: 1px solid var(--stone-hi); color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
+  footer a { color: var(--gold); }
+  footer .legal { flex-basis: 100%; }
+
+  /* ---------- Detail */
+  dialog { color: var(--text); padding: 0; width: min(1040px, 95vw); max-height: 93vh; border: 3px solid var(--stone-lo); border-radius: 6px;
+    background: var(--stone); box-shadow: 0 0 0 1px var(--stone-hi), 0 20px 60px #000; }
+  dialog::backdrop { background: rgba(4, 3, 2, .82); }
+  .dlg-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: linear-gradient(180deg, #0a0a0c, #17171b); border-bottom: 2px solid var(--stone-lo); }
+  .dlg-head h2 { margin: 0; flex: 1; font-size: 19px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: var(--steel); overflow-wrap: anywhere; min-width: 0; }
+  .dlg-head img { width: 40px; height: 40px; image-rendering: pixelated; flex: none; }
+  .dlg-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .player { padding: 14px 16px; min-width: 0; }
+  .player .stage { padding: 8px; border: 2px solid var(--stone-lo); border-radius: 4px; box-shadow: 0 0 0 1px var(--stone-hi); }
+  .player canvas { width: 100%; height: auto; }
+  .phases { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .phases .plate.on { border-color: var(--gold-hi); color: var(--gold-hi); }
+  input[type=range] { width: 100%; margin-top: 10px; accent-color: var(--gold); }
+  .note { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; font-style: italic; }
+  .info { margin: 14px 16px 14px 0; padding: 14px 16px; overflow: auto; max-height: 78vh; color: var(--ink); border: 2px solid #1a140c; border-radius: 4px;
+    background: linear-gradient(135deg, var(--parch-hi), var(--parch) 60%, var(--parch-lo)); }
+  .info h4 { margin: 16px 0 5px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 1.6px; color: #7a3b16; border-bottom: 1px solid rgba(60,40,15,.35); padding-bottom: 2px; }
+  .info h4:first-child { margin-top: 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; }
+  dt { color: var(--ink-soft); } dd { margin: 0; }
+  .status { display: flex; gap: 9px; align-items: center; margin-top: 6px; }
+  .status img { width: 30px; height: 30px; flex: none; image-rendering: pixelated; background: #1b1610; padding: 2px; border-radius: 3px; }
+  .spell-link { background: none; border: 0; padding: 0; color: #7a3b16; text-decoration: underline; font: inherit; }
+  .spell-link:hover { color: #a8322a; }
+  .rating { display: flex; gap: 9px; align-items: center; }
+  .rating a { color: #7a3b16; }
+  .desc { white-space: pre-wrap; font-size: 14px; }
+  .todo { color: var(--ink-soft); font-style: italic; margin: 0; }
+  .info .note { color: var(--ink-soft); }
+
+  /* ---------- Schmale Bildschirme */
+  @media (max-width: 820px) {
+    .frame { grid-template-columns: 1fr; border: 0; }
+    nav { position: sticky; top: 0; z-index: 4; height: auto; flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; overflow-x: auto;
+      border-right: 0; border-bottom: 2px solid var(--stone-lo); box-shadow: inset 0 -3px 0 var(--stone-hi); }
+    .book { width: auto; flex: none; font-size: 0; }
+    .book img { width: 58px; }
+    nav h2 { display: none; }
+    nav .plate { width: auto; white-space: nowrap; flex: none; padding: 9px 11px; }
+    .lang { margin: 0; padding: 0; width: auto; flex: none; order: 1; }
+    nav [data-group] { order: 2; }
+    .lang .plate { padding-inline: 9px; }
+    main { padding: 0 10px 24px; min-height: 0; }
+    .title { margin-top: 10px; } .title h1 { font-size: 17px; letter-spacing: 4px; }
+    .frow { grid-template-columns: 1fr; gap: 4px; }
+    .chips .plate { padding: 8px 11px; }
+    .rows { grid-template-columns: 1fr; }
+    .dlg-body { grid-template-columns: 1fr; }
+    dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border-width: 0; }
+    .info { margin: 0 12px 16px; max-height: none; }
+    .player { padding: 12px; }
+    .phases .plate { padding: 8px 11px; }
+  }
+  @media (max-width: 470px) {
+    .spell { grid-template-columns: 1fr; }
+    .spell .stage { border-left: 0; border-top: 2px solid #1a140c; height: 130px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <nav id="nav">
+    <button class="book" data-type="arcane" aria-pressed="true"><img src="assets/menu_arcane.png" alt=""><span data-i18n="arcane"></span></button>
+    <button class="book" data-type="priest" aria-pressed="false"><img src="assets/menu_priest.png" alt=""><span data-i18n="priest"></span></button>
+    <h2 data-i18n="orderBy"></h2>
+    <button class="plate" data-group="level" data-i18n="gLevel"></button>
+    <button class="plate" data-group="school" data-i18n="school"></button>
+    <button class="plate" data-group="scene" data-i18n="effect"></button>
+    <button class="plate" data-group="tier" data-i18n="rating"></button>
+    <div class="lang" role="group" aria-label="Sprache / Language">
+      <button class="plate" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+      <button class="plate" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+  </nav>
+  <main>
+    <div class="title"><h1 id="title"></h1><p data-i18n="tagline"></p></div>
+    <div class="filters">
+      <div class="frow" id="row-school"><span data-i18n="school"></span><div class="chips" id="f-school"></div></div>
+      <div class="frow" id="row-class"><span data-i18n="classLabel"></span><div class="chips" id="f-class"></div></div>
+      <div class="frow"><span data-i18n="effect"></span><div class="chips" id="f-scene"></div></div>
+      <div class="frow"><span data-i18n="search"></span><div class="chips">
+        <input type="search" id="q">
+        <button class="plate" id="f-persist" aria-pressed="false" data-i18n="persistFilter"></button>
+      </div></div>
+    </div>
+    <div id="list"></div>
+    <footer>
+      <a id="l-imprint" data-i18n="imprint"></a>
+      <a id="l-github" target="_blank" rel="noopener">GitHub</a>
+      <span class="legal" data-i18n="legal"></span>
+    </footer>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-head"><img id="d-icon" alt=""><h2 id="d-name"></h2><span id="d-tier"></span><button class="plate" id="d-close" data-i18n="close"></button></div>
+  <div class="dlg-body">
+    <div class="player">
+      <div class="stage"><canvas id="d-canvas"></canvas></div>
+      <div class="phases" id="d-phases"></div>
+      <input type="range" id="d-scrub" min="0" value="0">
+      <div id="d-notes"></div>
+    </div>
+    <div class="info" id="d-info"></div>
+  </div>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+// ---------- Einstellungen: Links hier eintragen
+const LINKS = { imprint: "#", github: "#" };
+
+// ---------- Texte der Oberfläche. Neue Sprache: Block kopieren, übersetzen, Knopf in .lang ergänzen.
+const I18N = {
+  de: {
+    pageTitle: "BG2 Zauber erkennen", arcane: "Arkane Zauber", priest: "Priesterzauber", bookArcane: "Magierbuch", bookPriest: "Priesterrolle",
+    tagline: n => `„Ah, das war der Zauber.“ – Prototyp mit ${n} Zaubern`, hRelated: "Verwandte Zauber", twin: "Gibt es auch als", similar: "Ähnliche Wirkung", relNote: "Ähnlichkeit automatisch aus den Spieleffekten ermittelt.", classLabel: "Klasse", classes: { cleric: "Kleriker", druid: "Druide" }, orderBy: "Ordnen nach", gLevel: "Grad", school: "Schule", effect: "Effekt", rating: "Bewertung",
+    search: "Suche", searchPh: "Zaubername …", persistFilter: "bleibt am Ziel sichtbar", persists: "bleibt sichtbar", persistsLong: "bleibt am Ziel sichtbar",
+    level: n => `Grad ${n}`, castTime: n => `Wirkzeit ${n}`, tierGroup: t => `${t}-Tier`, noRating: "Ohne Bewertung", ratedBy: s => `Bewertung laut ${s}`,
+    noMatch: "Kein Zauber passt zu diesen Filtern.", noPriest: "Im Prototyp sind noch keine Priesterzauber enthalten.", open: n => `${n} – Details öffnen`,
+    close: "Schließen", pause: "Pause", play: "Abspielen", whole: "Ganzer Ablauf", scrub: "Animation spulen", noteLabel: "Hinweis: ",
+    hRecognise: "Woran man ihn erkennt", whileCasting: "Beim Wirken", glowOf: s => `Leuchten der Schule ${s}`, afterwards: "Danach", statusIcon: "Dieses Icon erscheint am Portrait des Ziels.",
+    hCounter: "Gegenwehr", removedBy: "Entfernt durch", noRemover: "kein gezielter Entferner in den Spieldaten", dispel: "Magie bannen", works: "wirkt", worksNot: "wirkt nicht",
+    protClass: "Schutzklasse", also: "Außerdem", derived: "Automatisch aus den Spieldaten abgeleitet.",
+    hRating: "Bewertung", videoSpot: "Stelle im Video", notRated: "In der Playlist nicht bewertet.", hTip: "Empfehlung", hDesc: "Beschreibung im Spiel",
+    imprint: "Impressum", legal: "Inoffizielles Fan-Projekt. Baldur's Gate und alle Spielgrafiken und -texte gehören Wizards of the Coast und Beamdog. Bewertungen: Davaeorn, „Arcane Spell Guide“ und „Divine Spell Guide“.",
+    schools: { necromancy: "Nekromantie", alteration: "Veränderung", enchantment: "Verzauberung", abjuration: "Bannzauber", illusion: "Illusion", conjuration: "Beschwörung", invocation: "Hervorrufung", divination: "Erkenntnis", none: "–" },
+    scenes: { self: "Selbst / Schutz", single: "Einzelziel", area: "Fläche", summon: "Beschwörung", special: "Sonderfall" },
+    phases: { cast: "Wirken", travel: "Flug", effect: "Effekt", hit: "Treffer", impact: "Einschlag", summon: "Beschwörung", result: "Ergebnis", timestop: "Zeit bleibt stehen", after: "Danach" },
+    sectypes: { 1: "Zauberschutz", 2: "Spezifischer Schutz", 3: "Illusionsschutz", 4: "Magieangriff", 5: "Erkenntnisangriff", 6: "Beschwörung", 7: "Kampfschutz", 8: "Kontingenz", 9: "Schlachtfeld", 10: "Offensiver Schaden", 11: "Entkräftung", 12: "Kampfzauber", 13: "Nichtkampf" },
+    notes: { hitTint: "Treffer-Aufblitzen: in der Farbe der Schule eingefärbt; der genaue Farbton im Spiel kann abweichen.", hardcoded: "Der Dauereffekt ist fest im Spiel eingebaut; die Zuordnung stammt nicht aus der Zauberdatei.",
+      mirror: "Spiegelbilder sind nachgebaut (halbtransparente Kopien der Figur).", projectile: "Das Geschoss ist fest im Spiel eingebaut; die Animation wurde von Hand zugeordnet.",
+      area: "Der Kreis zeigt den Wirkungsbereich nur ungefähr.", hardArea: "Der Flächeneffekt ist fest im Spiel eingebaut; Animation und Verteilung wurden von Hand zugeordnet.", handFix: "Die Darstellung wurde von Hand ergänzt, weil der Effekt nicht in den Spieldaten steht.", noEffect: "In den Spieldaten ist außer dem Wirken kein sichtbarer Effekt hinterlegt.", handmade: "Diese Szene ist von Hand nachgestellt, nicht aus Spieldateien abgeleitet." },
+  },
+  en: {
+    pageTitle: "BG2 Spell Spotter", arcane: "Arcane spells", priest: "Priest spells", bookArcane: "Mage Book", bookPriest: "Priest Scroll",
+    tagline: n => `“Ah, that was the spell.” – prototype with ${n} spells`, hRelated: "Related spells", twin: "Also exists as", similar: "Similar effect", relNote: "Similarity derived automatically from the game effects.", classLabel: "Class", classes: { cleric: "Cleric", druid: "Druid" }, orderBy: "Order by", gLevel: "Level", school: "School", effect: "Effect", rating: "Rating",
+    search: "Search", searchPh: "Spell name …", persistFilter: "stays visible on target", persists: "stays visible", persistsLong: "stays visible on the target",
+    level: n => `Level ${n}`, castTime: n => `Casting time ${n}`, tierGroup: t => `${t} tier`, noRating: "Not rated", ratedBy: s => `Rating by ${s}`,
+    noMatch: "No spell matches these filters.", noPriest: "The prototype does not contain priest spells yet.", open: n => `${n} – open details`,
+    close: "Close", pause: "Pause", play: "Play", whole: "Whole sequence", scrub: "Scrub animation", noteLabel: "Note: ",
+    hRecognise: "How to recognise it", whileCasting: "While casting", glowOf: s => `${s} school glow`, afterwards: "Afterwards", statusIcon: "This icon appears on the target's portrait.",
+    hCounter: "Counterplay", removedBy: "Removed by", noRemover: "no dedicated remover in the game data", dispel: "Dispel Magic", works: "works", worksNot: "does not work",
+    protClass: "Protection class", also: "Also", derived: "Derived automatically from the game data.",
+    hRating: "Rating", videoSpot: "jump to video", notRated: "Not rated in the playlist.", hTip: "Recommendation", hDesc: "In-game description",
+    imprint: "Legal notice", legal: "Unofficial fan project. Baldur's Gate and all game graphics and texts belong to Wizards of the Coast and Beamdog. Ratings: Davaeorn, “Arcane Spell Guide” and “Divine Spell Guide”.",
+    schools: { necromancy: "Necromancy", alteration: "Alteration", enchantment: "Enchantment", abjuration: "Abjuration", illusion: "Illusion", conjuration: "Conjuration", invocation: "Invocation", divination: "Divination", none: "–" },
+    scenes: { self: "Self / protection", single: "Single target", area: "Area", summon: "Summoning", special: "Special case" },
+    phases: { cast: "Casting", travel: "Flight", effect: "Effect", hit: "Hit", impact: "Impact", summon: "Summoning", result: "Result", timestop: "Time stops", after: "Afterwards" },
+    sectypes: { 1: "Spell protections", 2: "Specific protections", 3: "Illusionary protections", 4: "Magic attack", 5: "Divination attack", 6: "Conjuration", 7: "Combat protections", 8: "Contingency", 9: "Battleground", 10: "Offensive damage", 11: "Disabling", 12: "Combination", 13: "Non-combat" },
+    notes: { hitTint: "Hit flash: tinted in the school's colour; the exact in-game shade may differ.", hardcoded: "The lasting effect is hard-coded in the game; the mapping does not come from the spell file.",
+      mirror: "Mirror images are rebuilt (semi-transparent copies of the figure).", projectile: "The projectile is hard-coded in the game; its animation was assigned by hand.",
+      area: "The circle shows the area of effect only roughly.", hardArea: "The area effect is hard-coded in the game; animation and layout were assigned by hand.", handFix: "The visuals were added by hand because the effect is not part of the game data.", noEffect: "The game data contains no visible effect apart from the casting.", handmade: "This scene is recreated by hand, not derived from game files." },
+  },
+};
+let lang = "de";
+try { lang = localStorage.getItem("lang") || ((navigator.language || "de").startsWith("de") ? "de" : "en"); } catch (e) {}
+if (!I18N[lang]) lang = "de";
+const T = () => I18N[lang];
+const L = o => (o && (o[lang] || o.de)) || "";   // Text aus den Spieldaten in der gewählten Sprache
+
+const SPELLS = window.SPELLS, FPS = 15;
+const TIERS = ["S", "A", "B", "C", "X", "RP", "Spezial", "–"];
+const state = { type: "arcane", group: "level", school: null, cls: null, scene: null, persist: false, q: "" };
+const tierOf = s => (s.ratings && s.ratings[0] ? s.ratings[0].tier : "–");
+// Ein volles Blatt belegt dekodiert rund 30 MB. Deshalb: in der Liste das halb so grosse Vorschau-Blatt (nur für sichtbare
+// Zeilen im Speicher), das volle Blatt nur für den einen Zauber, der gerade in der Detailansicht offen ist.
+const sheets = {}, previews = {};
+let fullSheet = null;
+function sheet(s) { if (!fullSheet || fullSheet.id !== s.id) { const i = new Image(); i.src = s.sheet; fullSheet = { id: s.id, img: i }; } return fullSheet.img; }
+function preview(s) { if (!previews[s.id]) { const i = new Image(); i.decoding = "async"; i.src = s.preview; previews[s.id] = i; } return previews[s.id]; }
+function draw(canvas, s, frame, small) {
+  const img = small ? preview(s) : sheet(s), ctx = canvas.getContext("2d");
+  if (!img.complete || !img.naturalWidth) return;
+  const k = small ? 2 : 1, w = s.w / k, h = s.h / k;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, (frame % s.cols) * w, Math.floor(frame / s.cols) * h, w, h, 0, 0, canvas.width, canvas.height);
+}
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "text" ? e.textContent = v : e.setAttribute(k, v);
+  e.append(...kids); return e;
+};
+const dot = c => { const d = el("span", { class: "dot" }); d.style.background = c; d.style.color = c; return d; };
+const tierBadge = s => { const t = tierOf(s); return t === "–" ? "" : el("span", { class: "tier", "data-t": t, title: T().ratedBy(s.ratings[0].source), text: t }); };
+
+// ---------- Menü und Filter
+function chips(host, items, key) {
+  host.replaceChildren();
+  for (const [value, label, color] of items) {
+    const b = el("button", { class: "plate", "aria-pressed": String(state[key] === value), "data-value": value });
+    if (color) b.append(dot(color));
+    b.append(label);
+    b.onclick = () => { state[key] = state[key] === value ? null : value; render(); };
+    host.append(b);
+  }
+}
+document.getElementById("f-persist").onclick = () => { state.persist = !state.persist; render(); };
+document.getElementById("q").oninput = e => { state.q = e.target.value.toLowerCase(); renderList(); };
+document.querySelectorAll(".book").forEach(b => b.onclick = () => { state.type = b.dataset.type; state.cls = null; if (state.type === "priest") { state.school = null; if (state.group === "school") state.group = "level"; } render(); });
+document.querySelectorAll("[data-group]").forEach(b => b.onclick = () => { state.group = b.dataset.group; render(); });
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem("lang", lang); } catch (e) {} render(); if (dlg.open) open(cur); });
+document.getElementById("l-imprint").href = LINKS.imprint;
+document.getElementById("l-github").href = LINKS.github;
+
+// ---------- Liste: Animation läuft, solange die Zeile sichtbar ist
+const visible = new Map();
+const watcher = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) visible.set(e.target, e.target._spell);
+  else { visible.delete(e.target); delete previews[e.target._spell.id]; }   // Speicher wieder freigeben
+}), { rootMargin: "200px" });
+let clock = 0;
+setInterval(() => { clock++; if (!document.hidden && !dlg.open) visible.forEach((s, c) => draw(c, s, clock % s.frames, true)); }, 1000 / FPS);
+
+function cue(s) {
+  const p = el("p", { class: "cue" });
+  if (s.type === "arcane") p.append(dot(s.glowColor), el("b", { text: T().schools[s.school] }), " → ");
+  p.append(T().scenes[s.scene]);
+  if (s.summons.length) p.append(": " + L(s.summons[0]));
+  if (s.persistent) p.append(" · " + T().persists);
+  return p;
+}
+function rowOf(s) {
+  const c = el("canvas", { width: s.w / 2, height: s.h / 2 });
+  c.style.height = "120px"; c.style.width = "auto"; c._spell = s; watcher.observe(c);
+  const head = el("div", { class: "head" });
+  if (s.icon) head.append(el("img", { src: s.icon, alt: "" }));
+  head.append(el("div", {}, el("div", { class: "name", text: L(s.name) }), el("div", { class: "sub", text: [T().level(s.level), T().castTime(s.castTime), ...s.classes.map(c => T().classes[c])].join(" · ") })), tierBadge(s));
+  const b = el("button", { class: "spell", "aria-label": T().open(L(s.name)) }, el("div", { class: "txt" }, head, cue(s)), el("div", { class: "stage" }, c));
+  b.onclick = () => open(s);
+  return b;
+}
+const GROUPS = {
+  level: { key: s => s.level, label: s => T().level(s.level), sort: (a, b) => a - b },
+  school: { key: s => T().schools[s.school], label: s => T().schools[s.school], dot: true, sort: (a, b) => a.localeCompare(b, lang) },
+  scene: { key: s => T().scenes[s.scene], label: s => T().scenes[s.scene], sort: (a, b) => a.localeCompare(b, lang) },
+  tier: { key: s => tierOf(s), label: s => tierOf(s) === "–" ? T().noRating : T().tierGroup(tierOf(s)), sort: (a, b) => TIERS.indexOf(a) - TIERS.indexOf(b) },
+};
+function render() {
+  const t = T();
+  document.documentElement.lang = lang; document.title = t.pageTitle;
+  document.querySelectorAll("[data-i18n]").forEach(e => { const v = t[e.dataset.i18n]; e.textContent = typeof v === "function" ? v(SPELLS.length) : v; });
+  document.getElementById("nav").setAttribute("aria-label", t.bookArcane);
+  document.getElementById("q").placeholder = t.searchPh; document.getElementById("q").setAttribute("aria-label", t.search);
+  document.getElementById("d-scrub").setAttribute("aria-label", t.scrub);
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  document.querySelectorAll(".book").forEach(b => { const on = b.dataset.type === state.type; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", t[b.dataset.type]);
+    b.querySelector("img").src = `assets/menu_${b.dataset.type}${on ? "_on" : ""}.png`; });
+  // Schule spielt nur bei arkanen Zaubern eine Rolle (Spezialisierung, Schutz vor einer Schule)
+  const arcane = state.type === "arcane";
+  document.getElementById("row-school").hidden = !arcane;
+  document.getElementById("row-class").hidden = arcane;
+  chips(document.getElementById("f-class"), ["cleric", "druid"].map(k => [k, t.classes[k]]), "cls");
+  document.querySelector('[data-group="school"]').hidden = !arcane;
+  document.querySelectorAll("[data-group]").forEach(b => b.setAttribute("aria-pressed", b.dataset.group === state.group));
+  document.getElementById("f-persist").setAttribute("aria-pressed", state.persist);
+  document.getElementById("title").textContent = arcane ? t.bookArcane : t.bookPriest;
+  const mine = SPELLS.filter(s => s.type === state.type);
+  chips(document.getElementById("f-school"), [...new Map(mine.map(s => [s.school, s.glowColor]))].map(([k, c]) => [k, t.schools[k], c]).sort((a, b) => a[1].localeCompare(b[1], lang)), "school");
+  chips(document.getElementById("f-scene"), [...new Set(SPELLS.map(s => s.scene))].map(k => [k, t.scenes[k]]), "scene");
+  renderList();
+}
+function renderList() {
+  const t = T();
+  const list = SPELLS.filter(s => s.type === state.type && (!state.school || s.school === state.school) && (!state.cls || s.classes.includes(state.cls)) && (!state.scene || s.scene === state.scene)
+    && (!state.persist || s.persistent) && (!state.q || L(s.name).toLowerCase().includes(state.q)));
+  const host = document.getElementById("list");
+  visible.clear(); watcher.disconnect(); host.replaceChildren();
+  for (const id in previews) delete previews[id];   // Vorschau-Blätter der alten Liste freigeben
+  if (!list.length) { host.append(el("p", { class: "empty", text: SPELLS.some(s => s.type === state.type) ? t.noMatch : t.noPriest })); return; }
+  const g = GROUPS[state.group], groups = new Map();
+  for (const s of list) { const k = g.key(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
+  for (const k of [...groups.keys()].sort(g.sort)) {
+    const items = groups.get(k).sort((a, b) => a.level - b.level || L(a.name).localeCompare(L(b.name), lang));
+    const h = el("h3", { class: "sec" });
+    if (g.dot) h.append(dot(items[0].glowColor));
+    h.append(g.label(items[0]));
+    host.append(h, el("div", { class: "rows" }, ...items.map(rowOf)));
+  }
+}
+
+// ---------- Detail
+const dlg = document.getElementById("dlg"), dc = document.getElementById("d-canvas"), scrub = document.getElementById("d-scrub");
+let cur = null, frame = 0, playing = true, loop = null, ticker = null;
+function phaseOf(s, f) { let i = 0; s.phases.forEach((p, k) => { if (f >= p.start) i = k; }); return i; }
+function show() {
+  draw(dc, cur, frame); scrub.value = frame;
+  const p = phaseOf(cur, frame);
+  document.querySelectorAll("#d-phases [data-p]").forEach(b => b.classList.toggle("on", +b.dataset.p === p));
+}
+function tick() {
+  if (!playing) return;
+  frame++;
+  if (loop !== null) { const end = cur.phases[loop + 1] ? cur.phases[loop + 1].start : cur.frames; if (frame >= end) frame = cur.phases[loop].start; }
+  else if (frame >= cur.frames) frame = 0;
+  show();
+}
+function row(dl, k, v) { if (v !== null && v !== undefined && v !== "") dl.append(el("dt", { text: k }), el("dd", { text: v })); }
+function open(s) {
+  const t = T();
+  cur = s; frame = 0; playing = true; loop = null;
+  dc.width = s.w; dc.height = s.h; scrub.max = s.frames - 1;
+  document.getElementById("d-name").textContent = L(s.name);
+  document.getElementById("d-tier").replaceChildren(tierBadge(s));
+  const ic = document.getElementById("d-icon"); ic.hidden = !s.icon; if (s.icon) ic.src = s.icon;
+  const ph = document.getElementById("d-phases"); ph.replaceChildren();
+  const pp = el("button", { class: "plate", id: "d-pp", text: t.pause });
+  pp.onclick = () => { playing = !playing; pp.textContent = playing ? T().pause : T().play; };
+  const all = el("button", { class: "plate", text: t.whole, "aria-pressed": "true" });
+  ph.append(pp, all);
+  const setLoop = v => { loop = v; all.setAttribute("aria-pressed", v === null); ph.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === v)); };
+  all.onclick = () => setLoop(null);
+  s.phases.forEach((p, i) => {
+    const b = el("button", { class: "plate", text: `${i + 1}. ${t.phases[p.label]}`, "data-p": i, "aria-pressed": "false" });
+    b.onclick = () => { setLoop(i); frame = p.start; playing = true; pp.textContent = T().pause; show(); };
+    ph.append(b);
+  });
+  document.getElementById("d-notes").replaceChildren(...s.notes.map(n => el("p", { class: "note", text: t.noteLabel + t.notes[n] })));
+  const info = document.getElementById("d-info"); info.replaceChildren();
+
+  info.append(el("h4", { text: t.hRecognise }));
+  const see = el("dl");
+  see.append(el("dt", { text: t.whileCasting }), el("dd", {}, dot(s.glowColor), t.glowOf(t.schools[s.school])));
+  row(see, t.afterwards, t.scenes[s.scene] + (s.summons.length ? ": " + L(s.summons[0]) : "") + (s.persistent ? " – " + t.persistsLong : ""));
+  info.append(see);
+  if (s.statusIcons.length) info.append(el("div", { class: "status" }, ...s.statusIcons.map(u => el("img", { src: u, alt: "" })), t.statusIcon));
+
+  info.append(el("h4", { text: t.hCounter }));
+  const kd = el("dl");
+  // Zaubername als Link, wenn der Zauber in der Sammlung ist
+  const spellRef = (r, suffix = "") => { const target = SPELLS.find(x => x.id === r.id);
+    if (!target) return L(r) + suffix;
+    const b = el("button", { class: "spell-link", text: L(r) + suffix }); b.onclick = () => open(target); return b; };
+  const rd = el("dd");
+  if (!s.removedBy.length) rd.textContent = t.noRemover;
+  s.removedBy.forEach((r, i) => { if (i) rd.append(", "); rd.append(spellRef(r)); });
+  kd.append(el("dt", { text: t.removedBy }), rd);
+  if (s.scene === "self" || s.scene === "summon") row(kd, t.dispel, s.dispellable ? t.works : t.worksNot);
+  if (s.type === "arcane") row(kd, t.school, t.schools[s.school]);
+  if (s.classes.length) row(kd, t.classLabel, s.classes.map(c => t.classes[c]).join(", "));
+  row(kd, t.protClass, t.sectypes[s.protectionClass]);
+  if (s.counterNotes) row(kd, t.also, L(s.counterNotes) || s.counterNotes);
+  info.append(kd, el("p", { class: "note", text: t.derived }));
+
+  if (s.related && s.related.length) {
+    info.append(el("h4", { text: t.hRelated }));
+    const rl = el("dl");
+    for (const kind of ["twin", "similar"]) {
+      const items = s.related.filter(r => r.kind === kind);
+      if (!items.length) continue;
+      const dd = el("dd");
+      items.forEach((r, i) => { if (i) dd.append(", "); dd.append(spellRef(r, ` (${r.id.startsWith("SPWI") ? t.arcane : t.priest})`)); });
+      rl.append(el("dt", { text: t[kind] }), dd);
+    }
+    info.append(rl);
+    if (s.related.some(r => r.kind === "similar")) info.append(el("p", { class: "note", text: t.relNote }));
+  }
+  info.append(el("h4", { text: t.hRating }));
+  if (s.ratings && s.ratings.length) for (const r of s.ratings)
+    info.append(el("div", { class: "rating" }, el("span", { class: "tier", "data-t": r.tier, text: r.tier }), el("span", {}, r.source + " – ", el("a", { href: r.url, target: "_blank", rel: "noopener", text: t.videoSpot }), r.note ? ` (${r.note})` : "")));
+  else info.append(el("p", { class: "todo", text: t.notRated }));
+  if (s.tip) info.append(el("h4", { text: t.hTip }), el("p", { text: L(s.tip) || s.tip }));
+
+  info.append(el("h4", { text: t.hDesc }), el("div", { class: "desc", text: L(s.description) }));
+  const img = sheet(s); if (!img.complete) img.onload = show;
+  if (!dlg.open) dlg.showModal();
+  show();
+  clearInterval(ticker); ticker = setInterval(tick, 1000 / FPS);
+}
+scrub.oninput = () => { playing = false; frame = +scrub.value; show(); const pp = document.getElementById("d-pp"); if (pp) pp.textContent = T().play; };
+document.getElementById("d-close").onclick = () => dlg.close();
+dlg.onclose = () => clearInterval(ticker);
+dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+render();
+</script>
+</body>
+</html>
