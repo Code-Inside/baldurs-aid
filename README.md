@@ -1,4 +1,4 @@
-# BG2 Zauber erkennen
+# Baldur's Aid
 
 „Ah, das war der Zauber.“ – eine kleine Web-App, die für jeden Zauber aus
 *Baldur's Gate II: Enhanced Edition* zeigt, wie er im Spiel aussieht: Wirken, Flug,
