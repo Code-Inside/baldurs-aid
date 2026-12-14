@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Baldur's Aid: an eye that spots the spell, set in a stone medallion with a gold rim -->
+  <defs>
+    <radialGradient id="stone" cx="50%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#4a4338"/>
+      <stop offset="1" stop-color="#15120f"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0d78a"/>
+      <stop offset="1" stop-color="#9a7a2e"/>
+    </linearGradient>
+    <radialGradient id="iris">
+      <stop offset="0" stop-color="#9fd0ff"/>
+      <stop offset="1" stop-color="#1f3f94"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29.5" fill="url(#stone)" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M9 32Q32 11 55 32Q32 53 9 32Z" fill="#0d0e12" stroke="url(#gold)" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="10.5" fill="url(#iris)"/>
+  <path d="M32 18l3.2 10.8L46 32l-10.8 3.2L32 46l-3.2-10.8L18 32l10.8-3.2Z" fill="#fff8dc"/>
+</svg>

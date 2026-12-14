@@ -1,12 +1,12 @@
-# Aus den Spieldateien erzeugt (Grafiken, Icons, Beschreibungstexte): urheberrechtlich geschuetzt,
-# gehoert nicht ins oeffentliche Repository. Wird mit "python build.py" lokal neu erzeugt.
+# Generated from the game files (graphics, icons, description texts): copyrighted material that
+# does not belong in the public repository. Recreated locally with "dotnet run --project src/BaldursAid -- build".
 site/assets/
 site/data.js
 out/
+spell-index.tsv
 
-# (Die Videobeschreibungen im Wortlaut legt tools/fetch_ratings.py in out/ ab, also ebenfalls ausgeschlossen.)
+# .NET build output
+bin/
+obj/
 
-.venv/
-__pycache__/
 .claude/
-zauber-index.tsv

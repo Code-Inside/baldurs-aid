@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BG2 Zauber erkennen</title>
+<title>Baldur's Aid</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <style>
   :root {
     --stone: #2a2621; --stone-hi: #4a4338; --stone-lo: #15120f; --stone-mid: #35302a;
@@ -15,14 +16,14 @@
   [hidden] { display: none !important; }
   html, body { height: 100%; }
   body { margin: 0; color: var(--text); font: 15px/1.5 Georgia, "Times New Roman", serif;
-    background: #0b0a09 radial-gradient(ellipse at 50% 0%, #2b251d 0%, #0b0a09 70%); }
+    background: #0b0a09 radial-gradient(ellipse at 50% 0%, #2b251d 0%, #0b0a09 70%) no-repeat fixed; }
   button { font: inherit; cursor: pointer; }
   button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
   .frame { display: grid; grid-template-columns: 132px minmax(0, 1fr); min-height: 100%; max-width: 1500px; margin: 0 auto;
     border-left: 3px solid var(--stone-lo); border-right: 3px solid var(--stone-lo);
     background: repeating-linear-gradient(115deg, rgba(255,255,255,.018) 0 3px, transparent 3px 9px), var(--stone); }
 
-  /* ---------- Steinknopf wie im Spiel: erhaben, gedrückt = eingelassen mit Goldschrift */
+  /* ---------- Stone button as in the game: raised; pressed = sunken with gold lettering */
   .plate { color: #d8c9a0; font-size: 12.5px; letter-spacing: .6px; padding: 5px 10px; border-radius: 2px; text-align: center; white-space: nowrap;
     background: linear-gradient(180deg, #4b4136, #2c2620 55%, #231e19); border: 1px solid #0b0907;
     box-shadow: inset 0 1px 0 #7a6c58, inset 1px 0 0 #564b3d, inset -1px 0 0 #1a1612, inset 0 -1px 0 #14110e, 0 1px 2px rgba(0,0,0,.6);
@@ -32,7 +33,7 @@
     box-shadow: inset 0 2px 5px #000, 0 0 8px rgba(240,215,138,.3); }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 6px currentColor; flex: none; }
 
-  /* ---------- Seitenleiste */
+  /* ---------- Sidebar */
   nav { background: linear-gradient(90deg, var(--stone-lo), var(--stone-mid) 60%, var(--stone-lo)); border-right: 2px solid var(--stone-lo);
     box-shadow: inset -3px 0 0 var(--stone-hi); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; align-items: center;
     position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; }
@@ -47,15 +48,16 @@
   .lang { margin-top: auto; display: flex; gap: 4px; width: 100%; padding-top: 14px; }
   .lang .plate { flex: 1; padding-inline: 0; }
 
-  /* ---------- Kopf */
+  /* ---------- Header */
   main { padding: 0 22px 30px; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
-  .title { margin: 14px 0 12px; padding: 10px 16px; text-align: center; background: linear-gradient(180deg, #0a0a0c, #17171b);
+  .title { margin: 14px 0 12px; padding: 10px 16px; display: flex; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, #0a0a0c, #17171b);
     border: 2px solid var(--stone-lo); box-shadow: 0 0 0 1px var(--stone-hi), inset 0 0 18px #000; border-radius: 4px; }
   .title h1 { margin: 0; font-size: 22px; font-weight: 400; letter-spacing: 7px; text-transform: uppercase;
     background: linear-gradient(180deg, #eef4ff, var(--steel) 45%, #6f7f99); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .title p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .title .logo { width: 46px; height: 46px; flex: none; filter: drop-shadow(0 0 6px rgba(240,215,138,.35)); }
 
-  /* ---------- Filter: eingelassene Tafel mit Goldrand */
+  /* ---------- Filter: sunken panel with a gold border */
   .filters { padding: 10px 12px; border-radius: 3px; display: grid; gap: 8px;
     background: linear-gradient(180deg, #1b1814, #221e19); border: 1px solid #0b0907;
     box-shadow: inset 0 2px 6px #000, 0 0 0 1px #6b5a34, 0 0 0 3px #1a1612, 0 0 0 4px var(--stone-hi); margin: 4px 4px 6px; }
@@ -66,7 +68,12 @@
     box-shadow: inset 0 2px 4px #000, 0 0 0 1px #5a4c33; }
   input[type=search]::placeholder { color: #7d735f; font-style: italic; }
 
-  /* ---------- Liste auf Pergament */
+  .credit { margin: 10px 4px 0; padding: 8px 12px; border-radius: 3px; color: var(--ink); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    background: linear-gradient(135deg, var(--parch-hi), var(--parch) 55%, var(--parch-lo)); border: 2px solid #1a140c; box-shadow: 0 0 0 1px var(--stone-hi); }
+  .credit span { flex: 1 1 260px; }
+  .credit a { text-decoration: none; flex: none; }
+
+  /* ---------- List on parchment */
   #list { flex: 1; }
   h3.sec { margin: 22px 0 8px; font-size: 14px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-hi);
     display: flex; align-items: center; gap: 6px; }
@@ -87,7 +94,7 @@
   .tier[data-t="S"] { background: #a8322a; } .tier[data-t="A"] { background: #b56a1f; } .tier[data-t="B"] { background: #86802a; }
   .tier[data-t="C"] { background: #4d6b4a; } .tier[data-t="RP"], .tier[data-t="Spezial"] { background: #4f5a78; } .tier[data-t="X"] { background: #4a4a4a; }
   .stage { background: radial-gradient(ellipse at 50% 75%, #20242e, var(--stage) 75%); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .spell .stage { border-left: 2px solid #1a140c; height: 120px; }
+  .spell .stage { border-left: 2px solid #1a140c; min-height: 120px; }
   canvas { image-rendering: pixelated; display: block; max-width: 100%; }
   .empty { color: var(--muted); padding: 36px 0; font-style: italic; }
 
@@ -126,7 +133,7 @@
   .todo { color: var(--ink-soft); font-style: italic; margin: 0; }
   .info .note { color: var(--ink-soft); }
 
-  /* ---------- Schmale Bildschirme */
+  /* ---------- Narrow screens */
   @media (max-width: 820px) {
     .frame { grid-template-columns: 1fr; border: 0; }
     nav { position: sticky; top: 0; z-index: 4; height: auto; flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; overflow-x: auto;
@@ -139,7 +146,7 @@
     nav [data-group] { order: 2; }
     .lang .plate { padding-inline: 9px; }
     main { padding: 0 10px 24px; min-height: 0; }
-    .title { margin-top: 10px; } .title h1 { font-size: 17px; letter-spacing: 4px; }
+    .title { margin-top: 10px; gap: 10px; } .title h1 { font-size: 17px; letter-spacing: 4px; } .title .logo { width: 38px; height: 38px; }
     .frow { grid-template-columns: 1fr; gap: 4px; }
     .chips .plate { padding: 8px 11px; }
     .rows { grid-template-columns: 1fr; }
@@ -151,7 +158,7 @@
   }
   @media (max-width: 470px) {
     .spell { grid-template-columns: 1fr; }
-    .spell .stage { border-left: 0; border-top: 2px solid #1a140c; height: 130px; }
+    .spell .stage { border-left: 0; border-top: 2px solid #1a140c; min-height: 130px; }
   }
 </style>
 </head>
@@ -171,7 +178,7 @@
     </div>
   </nav>
   <main>
-    <div class="title"><h1 id="title"></h1><p data-i18n="tagline"></p></div>
+    <div class="title"><img class="logo" src="logo.svg" alt=""><div><h1>Baldur's Aid</h1><p data-i18n="tagline"></p></div></div>
     <div class="filters">
       <div class="frow" id="row-school"><span data-i18n="school"></span><div class="chips" id="f-school"></div></div>
       <div class="frow" id="row-class"><span data-i18n="classLabel"></span><div class="chips" id="f-class"></div></div>
@@ -181,11 +188,13 @@
         <button class="plate" id="f-persist" aria-pressed="false" data-i18n="persistFilter"></button>
       </div></div>
     </div>
+    <div class="credit" id="credit" hidden><span id="credit-text"></span><a class="plate" id="credit-link" target="_blank" rel="noopener"></a></div>
     <div id="list"></div>
     <footer>
-      <a id="l-imprint" data-i18n="imprint"></a>
+      <a id="l-imprint" target="_blank" rel="noopener" data-i18n="imprint"></a>
       <a id="l-github" target="_blank" rel="noopener">GitHub</a>
       <span class="legal" data-i18n="legal"></span>
+      <span class="legal" data-i18n="contact"></span>
     </footer>
   </main>
 </div>
@@ -205,14 +214,19 @@
 
 <script src="data.js"></script>
 <script>
-// ---------- Einstellungen: Links hier eintragen
-const LINKS = { imprint: "#", github: "#" };
+// ---------- Settings: enter links here
+const LINKS = { imprint: "https://blog.codeinside.eu/terms/", github: "https://github.com/Code-Inside/baldurs-aid" };
+// The tier ratings come from these video guides; the banner above the list links the first video of each.
+const GUIDES = {
+  arcane: { name: "Arcane Spell Guide", url: "https://www.youtube.com/watch?v=jxUBLrWzK30" },
+  priest: { name: "Divine Spell Guide", url: "https://www.youtube.com/watch?v=rGcJv43Ga7A" },
+};
 
-// ---------- Texte der Oberfläche. Neue Sprache: Block kopieren, übersetzen, Knopf in .lang ergänzen.
+// ---------- UI texts. New language: copy a block, translate it, add a button to .lang.
 const I18N = {
   de: {
-    pageTitle: "BG2 Zauber erkennen", arcane: "Arkane Zauber", priest: "Priesterzauber", bookArcane: "Magierbuch", bookPriest: "Priesterrolle",
-    tagline: n => `„Ah, das war der Zauber.“ – Prototyp mit ${n} Zaubern`, hRelated: "Verwandte Zauber", twin: "Gibt es auch als", similar: "Ähnliche Wirkung", relNote: "Ähnlichkeit automatisch aus den Spieleffekten ermittelt.", classLabel: "Klasse", classes: { cleric: "Kleriker", druid: "Druide" }, orderBy: "Ordnen nach", gLevel: "Grad", school: "Schule", effect: "Effekt", rating: "Bewertung",
+    arcane: "Arkane Zauber", priest: "Priesterzauber", bookArcane: "Magierbuch", bookPriest: "Priesterrolle",
+    tagline: n => `„Ah, das war der Zauber.“ – ${n} Zauber aus der originalen Baldur's-Gate-Saga`, hRelated: "Verwandte Zauber", twin: "Gibt es auch als", similar: "Ähnliche Wirkung", relNote: "Ähnlichkeit automatisch aus den Spieleffekten ermittelt.", classLabel: "Klasse", classes: { cleric: "Kleriker", druid: "Druide" }, orderBy: "Ordnen nach", gLevel: "Grad", school: "Schule", effect: "Effekt", rating: "Bewertung",
     search: "Suche", searchPh: "Zaubername …", persistFilter: "bleibt am Ziel sichtbar", persists: "bleibt sichtbar", persistsLong: "bleibt am Ziel sichtbar",
     level: n => `Grad ${n}`, castTime: n => `Wirkzeit ${n}`, tierGroup: t => `${t}-Tier`, noRating: "Ohne Bewertung", ratedBy: s => `Bewertung laut ${s}`,
     noMatch: "Kein Zauber passt zu diesen Filtern.", noPriest: "Im Prototyp sind noch keine Priesterzauber enthalten.", open: n => `${n} – Details öffnen`,
@@ -221,7 +235,10 @@ const I18N = {
     hCounter: "Gegenwehr", removedBy: "Entfernt durch", noRemover: "kein gezielter Entferner in den Spieldaten", dispel: "Magie bannen", works: "wirkt", worksNot: "wirkt nicht",
     protClass: "Schutzklasse", also: "Außerdem", derived: "Automatisch aus den Spieldaten abgeleitet.",
     hRating: "Bewertung", videoSpot: "Stelle im Video", notRated: "In der Playlist nicht bewertet.", hTip: "Empfehlung", hDesc: "Beschreibung im Spiel",
-    imprint: "Impressum", legal: "Inoffizielles Fan-Projekt. Baldur's Gate und alle Spielgrafiken und -texte gehören Wizards of the Coast und Beamdog. Bewertungen: Davaeorn, „Arcane Spell Guide“ und „Divine Spell Guide“.",
+    imprint: "Impressum & Datenschutz",
+    legal: "Inoffizielles, nicht kommerzielles Fan-Projekt – weder mit Beamdog noch mit Wizards of the Coast verbunden oder von ihnen unterstützt. Baldur's Gate II: Enhanced Edition © Beamdog. Baldur's Gate, Dungeons & Dragons, Forgotten Realms und die zugehörigen Logos sind Marken von Wizards of the Coast LLC. Alle hier gezeigten Spielgrafiken, Icons und Texte stammen aus dem Spiel und sind Eigentum von Beamdog und Wizards of the Coast.",
+    contact: "Kontakt, auch für Rechteinhaber, die etwas entfernt haben möchten: siehe Impressum.",
+    credit: g => `Die Bewertungen stammen von Davaeorn aus seinem „${g}“ auf YouTube. Sie gelten für das SCS-Mod auf hohem Schwierigkeitsgrad.`, creditLink: "▶ Zum Guide auf YouTube",
     schools: { necromancy: "Nekromantie", alteration: "Veränderung", enchantment: "Verzauberung", abjuration: "Bannzauber", illusion: "Illusion", conjuration: "Beschwörung", invocation: "Hervorrufung", divination: "Erkenntnis", none: "–" },
     scenes: { self: "Selbst / Schutz", single: "Einzelziel", area: "Fläche", summon: "Beschwörung", special: "Sonderfall" },
     phases: { cast: "Wirken", travel: "Flug", effect: "Effekt", hit: "Treffer", impact: "Einschlag", summon: "Beschwörung", result: "Ergebnis", timestop: "Zeit bleibt stehen", after: "Danach" },
@@ -231,8 +248,8 @@ const I18N = {
       area: "Der Kreis zeigt den Wirkungsbereich nur ungefähr.", hardArea: "Der Flächeneffekt ist fest im Spiel eingebaut; Animation und Verteilung wurden von Hand zugeordnet.", handFix: "Die Darstellung wurde von Hand ergänzt, weil der Effekt nicht in den Spieldaten steht.", noEffect: "In den Spieldaten ist außer dem Wirken kein sichtbarer Effekt hinterlegt.", handmade: "Diese Szene ist von Hand nachgestellt, nicht aus Spieldateien abgeleitet." },
   },
   en: {
-    pageTitle: "BG2 Spell Spotter", arcane: "Arcane spells", priest: "Priest spells", bookArcane: "Mage Book", bookPriest: "Priest Scroll",
-    tagline: n => `“Ah, that was the spell.” – prototype with ${n} spells`, hRelated: "Related spells", twin: "Also exists as", similar: "Similar effect", relNote: "Similarity derived automatically from the game effects.", classLabel: "Class", classes: { cleric: "Cleric", druid: "Druid" }, orderBy: "Order by", gLevel: "Level", school: "School", effect: "Effect", rating: "Rating",
+    arcane: "Arcane spells", priest: "Priest spells", bookArcane: "Mage Book", bookPriest: "Priest Scroll",
+    tagline: n => `“Ah, that was the spell.” – ${n} spells from the original Baldur's Gate saga`, hRelated: "Related spells", twin: "Also exists as", similar: "Similar effect", relNote: "Similarity derived automatically from the game effects.", classLabel: "Class", classes: { cleric: "Cleric", druid: "Druid" }, orderBy: "Order by", gLevel: "Level", school: "School", effect: "Effect", rating: "Rating",
     search: "Search", searchPh: "Spell name …", persistFilter: "stays visible on target", persists: "stays visible", persistsLong: "stays visible on the target",
     level: n => `Level ${n}`, castTime: n => `Casting time ${n}`, tierGroup: t => `${t} tier`, noRating: "Not rated", ratedBy: s => `Rating by ${s}`,
     noMatch: "No spell matches these filters.", noPriest: "The prototype does not contain priest spells yet.", open: n => `${n} – open details`,
@@ -241,7 +258,10 @@ const I18N = {
     hCounter: "Counterplay", removedBy: "Removed by", noRemover: "no dedicated remover in the game data", dispel: "Dispel Magic", works: "works", worksNot: "does not work",
     protClass: "Protection class", also: "Also", derived: "Derived automatically from the game data.",
     hRating: "Rating", videoSpot: "jump to video", notRated: "Not rated in the playlist.", hTip: "Recommendation", hDesc: "In-game description",
-    imprint: "Legal notice", legal: "Unofficial fan project. Baldur's Gate and all game graphics and texts belong to Wizards of the Coast and Beamdog. Ratings: Davaeorn, “Arcane Spell Guide” and “Divine Spell Guide”.",
+    imprint: "Legal notice & privacy",
+    legal: "Unofficial, non-commercial fan project – not affiliated with or endorsed by Beamdog or Wizards of the Coast. Baldur's Gate II: Enhanced Edition © Beamdog. Baldur's Gate, Dungeons & Dragons, Forgotten Realms and their logos are trademarks of Wizards of the Coast LLC. All game graphics, icons and texts shown here are taken from the game and are the property of Beamdog and Wizards of the Coast.",
+    contact: "Contact, also for rights holders who want something removed: see the legal notice.",
+    credit: g => `The ratings are by Davaeorn, from his “${g}” on YouTube. They apply to the SCS mod on high difficulty.`, creditLink: "▶ Watch the guide on YouTube",
     schools: { necromancy: "Necromancy", alteration: "Alteration", enchantment: "Enchantment", abjuration: "Abjuration", illusion: "Illusion", conjuration: "Conjuration", invocation: "Invocation", divination: "Divination", none: "–" },
     scenes: { self: "Self / protection", single: "Single target", area: "Area", summon: "Summoning", special: "Special case" },
     phases: { cast: "Casting", travel: "Flight", effect: "Effect", hit: "Hit", impact: "Impact", summon: "Summoning", result: "Result", timestop: "Time stops", after: "Afterwards" },
@@ -251,18 +271,18 @@ const I18N = {
       area: "The circle shows the area of effect only roughly.", hardArea: "The area effect is hard-coded in the game; animation and layout were assigned by hand.", handFix: "The visuals were added by hand because the effect is not part of the game data.", noEffect: "The game data contains no visible effect apart from the casting.", handmade: "This scene is recreated by hand, not derived from game files." },
   },
 };
-let lang = "de";
-try { lang = localStorage.getItem("lang") || ((navigator.language || "de").startsWith("de") ? "de" : "en"); } catch (e) {}
-if (!I18N[lang]) lang = "de";
+let lang = "en";
+try { lang = localStorage.getItem("lang") || "en"; } catch (e) {}
+if (!I18N[lang]) lang = "en";
 const T = () => I18N[lang];
-const L = o => (o && (o[lang] || o.de)) || "";   // Text aus den Spieldaten in der gewählten Sprache
+const L = o => (o && (o[lang] || o.en)) || "";   // text from the game data in the selected language
 
 const SPELLS = window.SPELLS, FPS = 15;
 const TIERS = ["S", "A", "B", "C", "X", "RP", "Spezial", "–"];
 const state = { type: "arcane", group: "level", school: null, cls: null, scene: null, persist: false, q: "" };
 const tierOf = s => (s.ratings && s.ratings[0] ? s.ratings[0].tier : "–");
-// Ein volles Blatt belegt dekodiert rund 30 MB. Deshalb: in der Liste das halb so grosse Vorschau-Blatt (nur für sichtbare
-// Zeilen im Speicher), das volle Blatt nur für den einen Zauber, der gerade in der Detailansicht offen ist.
+// A full sheet takes about 30 MB once decoded. Therefore: the list uses the preview sheet of half the size (in memory
+// for visible rows only), the full sheet is loaded just for the one spell that is open in the detail view.
 const sheets = {}, previews = {};
 let fullSheet = null;
 function sheet(s) { if (!fullSheet || fullSheet.id !== s.id) { const i = new Image(); i.src = s.sheet; fullSheet = { id: s.id, img: i }; } return fullSheet.img; }
@@ -282,7 +302,7 @@ const el = (tag, attrs = {}, ...kids) => {
 const dot = c => { const d = el("span", { class: "dot" }); d.style.background = c; d.style.color = c; return d; };
 const tierBadge = s => { const t = tierOf(s); return t === "–" ? "" : el("span", { class: "tier", "data-t": t, title: T().ratedBy(s.ratings[0].source), text: t }); };
 
-// ---------- Menü und Filter
+// ---------- Menu and filters
 function chips(host, items, key) {
   host.replaceChildren();
   for (const [value, label, color] of items) {
@@ -301,11 +321,11 @@ document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { lang =
 document.getElementById("l-imprint").href = LINKS.imprint;
 document.getElementById("l-github").href = LINKS.github;
 
-// ---------- Liste: Animation läuft, solange die Zeile sichtbar ist
+// ---------- List: the animation runs while the row is visible
 const visible = new Map();
 const watcher = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) visible.set(e.target, e.target._spell);
-  else { visible.delete(e.target); delete previews[e.target._spell.id]; }   // Speicher wieder freigeben
+  else { visible.delete(e.target); delete previews[e.target._spell.id]; }   // free the memory again
 }), { rootMargin: "200px" });
 let clock = 0;
 setInterval(() => { clock++; if (!document.hidden && !dlg.open) visible.forEach((s, c) => draw(c, s, clock % s.frames, true)); }, 1000 / FPS);
@@ -336,15 +356,18 @@ const GROUPS = {
 };
 function render() {
   const t = T();
-  document.documentElement.lang = lang; document.title = t.pageTitle;
+  document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(e => { const v = t[e.dataset.i18n]; e.textContent = typeof v === "function" ? v(SPELLS.length) : v; });
+  document.getElementById("credit").hidden = state.group !== "tier";
+  document.getElementById("credit-text").textContent = t.credit(GUIDES[state.type].name);
+  document.getElementById("credit-link").textContent = t.creditLink; document.getElementById("credit-link").href = GUIDES[state.type].url;
   document.getElementById("nav").setAttribute("aria-label", t.bookArcane);
   document.getElementById("q").placeholder = t.searchPh; document.getElementById("q").setAttribute("aria-label", t.search);
   document.getElementById("d-scrub").setAttribute("aria-label", t.scrub);
   document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll(".book").forEach(b => { const on = b.dataset.type === state.type; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", t[b.dataset.type]);
     b.querySelector("img").src = `assets/menu_${b.dataset.type}${on ? "_on" : ""}.png`; });
-  // Schule spielt nur bei arkanen Zaubern eine Rolle (Spezialisierung, Schutz vor einer Schule)
+  // the school only matters for arcane spells (specialization, protection from a school)
   const arcane = state.type === "arcane";
   document.getElementById("row-school").hidden = !arcane;
   document.getElementById("row-class").hidden = arcane;
@@ -352,7 +375,6 @@ function render() {
   document.querySelector('[data-group="school"]').hidden = !arcane;
   document.querySelectorAll("[data-group]").forEach(b => b.setAttribute("aria-pressed", b.dataset.group === state.group));
   document.getElementById("f-persist").setAttribute("aria-pressed", state.persist);
-  document.getElementById("title").textContent = arcane ? t.bookArcane : t.bookPriest;
   const mine = SPELLS.filter(s => s.type === state.type);
   chips(document.getElementById("f-school"), [...new Map(mine.map(s => [s.school, s.glowColor]))].map(([k, c]) => [k, t.schools[k], c]).sort((a, b) => a[1].localeCompare(b[1], lang)), "school");
   chips(document.getElementById("f-scene"), [...new Set(SPELLS.map(s => s.scene))].map(k => [k, t.scenes[k]]), "scene");
@@ -361,10 +383,10 @@ function render() {
 function renderList() {
   const t = T();
   const list = SPELLS.filter(s => s.type === state.type && (!state.school || s.school === state.school) && (!state.cls || s.classes.includes(state.cls)) && (!state.scene || s.scene === state.scene)
-    && (!state.persist || s.persistent) && (!state.q || L(s.name).toLowerCase().includes(state.q)));
+    && (!state.persist || s.persistent) && (!state.q || Object.values(s.name).some(n => n.toLowerCase().includes(state.q))));
   const host = document.getElementById("list");
   visible.clear(); watcher.disconnect(); host.replaceChildren();
-  for (const id in previews) delete previews[id];   // Vorschau-Blätter der alten Liste freigeben
+  for (const id in previews) delete previews[id];   // release the preview sheets of the old list
   if (!list.length) { host.append(el("p", { class: "empty", text: SPELLS.some(s => s.type === state.type) ? t.noMatch : t.noPriest })); return; }
   const g = GROUPS[state.group], groups = new Map();
   for (const s of list) { const k = g.key(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); }
@@ -425,7 +447,7 @@ function open(s) {
 
   info.append(el("h4", { text: t.hCounter }));
   const kd = el("dl");
-  // Zaubername als Link, wenn der Zauber in der Sammlung ist
+  // spell name as a link if the spell is part of the collection
   const spellRef = (r, suffix = "") => { const target = SPELLS.find(x => x.id === r.id);
     if (!target) return L(r) + suffix;
     const b = el("button", { class: "spell-link", text: L(r) + suffix }); b.onclick = () => open(target); return b; };
