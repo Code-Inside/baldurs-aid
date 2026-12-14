@@ -125,6 +125,15 @@
   dt { color: var(--ink-soft); } dd { margin: 0; }
   .status { display: flex; gap: 9px; align-items: center; margin-top: 6px; }
   .status img { width: 30px; height: 30px; flex: none; image-rendering: pixelated; background: #1b1610; padding: 2px; border-radius: 3px; }
+  .remedy { margin-top: 6px; }
+  .remedy summary { display: flex; gap: 9px; align-items: center; cursor: pointer; list-style: none; }
+  .remedy summary::-webkit-details-marker { display: none; }
+  .remedy summary::after { content: "▸"; margin-left: auto; color: #7a3b16; }
+  .remedy[open] summary::after { content: "▾"; }
+  .remedy summary img { width: 46px; height: 40px; object-fit: none; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; }
+  .remedy summary b { display: block; line-height: 1.25; }
+  .remedy .why { font-size: 13px; color: var(--ink-soft); }
+  .remedy .desc { margin: 6px 0 8px 55px; font-size: 13px; }
   .spell-link { background: none; border: 0; padding: 0; color: #7a3b16; text-decoration: underline; font: inherit; }
   .spell-link:hover { color: #a8322a; }
   .rating { display: flex; gap: 9px; align-items: center; }
@@ -234,6 +243,12 @@ const I18N = {
     hRecognise: "Woran man ihn erkennt", whileCasting: "Beim Wirken", glowOf: s => `Leuchten der Schule ${s}`, afterwards: "Danach", statusIcon: "Dieses Icon erscheint am Portrait des Ziels.",
     hCounter: "Gegenwehr", removedBy: "Entfernt durch", noRemover: "kein gezielter Entferner in den Spieldaten", dispel: "Magie bannen", works: "wirkt", worksNot: "wirkt nicht",
     protClass: "Schutzklasse", also: "Außerdem", derived: "Automatisch aus den Spieldaten abgeleitet.",
+    hRemedies: { potion: "Hilfreiche Tränke", scroll: "Hilfreiche Spruchrollen" },
+    remedy: { immune: l => `Schützt vor ${l}`, immuneSpell: "Schützt vor diesem Zauber", block: "Blockt Zauber dieses Grades", resist: (d, p) => `${p} % Resistenz gegen ${d}`,
+      cure: l => `Hebt ${l} auf`, cureSpell: "Hebt die Wirkung dieses Zaubers auf", saves: n => `Rettungswürfe +${n}`, magicResistance: p => `${p} % Magieresistenz`,
+      effects: { charm: "Bezauberung", fear: "Furcht", poison: "Gift", silence: "Stille", sleep: "Schlaf", slow: "Verlangsamung", stun: "Betäubung", blindness: "Blindheit", feeblemind: "Schwachsinn",
+        disease: "Krankheit", deafness: "Taubheit", hold: "Festhalten", confusion: "Verwirrung", petrification: "Versteinerung", entangle: "Verstricken", web: "Netz", grease: "Schmieren", levelDrain: "Stufenentzug" },
+      damage: { acid: "Säureschaden", cold: "Kälteschaden", electricity: "Elektrizitätsschaden", fire: "Feuerschaden", magic: "Magieschaden", magicFire: "magischen Feuerschaden", magicCold: "magischen Kälteschaden", poison: "Giftschaden" } },
     hRating: "Bewertung", videoSpot: "Stelle im Video", notRated: "In der Playlist nicht bewertet.", hTip: "Empfehlung", hDesc: "Beschreibung im Spiel",
     imprint: "Impressum & Datenschutz",
     legal: "Inoffizielles, nicht kommerzielles Fan-Projekt – weder mit Beamdog noch mit Wizards of the Coast verbunden oder von ihnen unterstützt. Baldur's Gate II: Enhanced Edition © Beamdog. Baldur's Gate, Dungeons & Dragons, Forgotten Realms und die zugehörigen Logos sind Marken von Wizards of the Coast LLC. Alle hier gezeigten Spielgrafiken, Icons und Texte stammen aus dem Spiel und sind Eigentum von Beamdog und Wizards of the Coast.",
@@ -257,6 +272,12 @@ const I18N = {
     hRecognise: "How to recognise it", whileCasting: "While casting", glowOf: s => `${s} school glow`, afterwards: "Afterwards", statusIcon: "This icon appears on the target's portrait.",
     hCounter: "Counterplay", removedBy: "Removed by", noRemover: "no dedicated remover in the game data", dispel: "Dispel Magic", works: "works", worksNot: "does not work",
     protClass: "Protection class", also: "Also", derived: "Derived automatically from the game data.",
+    hRemedies: { potion: "Helpful potions", scroll: "Helpful scrolls" },
+    remedy: { immune: l => `Protects against ${l}`, immuneSpell: "Protects against this spell", block: "Blocks spells of this level", resist: (d, p) => `${p}% resistance to ${d}`,
+      cure: l => `Cures ${l}`, cureSpell: "Ends the effects of this spell", saves: n => `Saving throws +${n}`, magicResistance: p => `${p}% magic resistance`,
+      effects: { charm: "charm", fear: "fear", poison: "poison", silence: "silence", sleep: "sleep", slow: "slow", stun: "stun", blindness: "blindness", feeblemind: "feeblemind",
+        disease: "disease", deafness: "deafness", hold: "hold", confusion: "confusion", petrification: "petrification", entangle: "entangle", web: "web", grease: "grease", levelDrain: "level drain" },
+      damage: { acid: "acid damage", cold: "cold damage", electricity: "electricity damage", fire: "fire damage", magic: "magic damage", magicFire: "magical fire damage", magicCold: "magical cold damage", poison: "poison damage" } },
     hRating: "Rating", videoSpot: "jump to video", notRated: "Not rated in the playlist.", hTip: "Recommendation", hDesc: "In-game description",
     imprint: "Legal notice & privacy",
     legal: "Unofficial, non-commercial fan project – not affiliated with or endorsed by Beamdog or Wizards of the Coast. Baldur's Gate II: Enhanced Edition © Beamdog. Baldur's Gate, Dungeons & Dragons, Forgotten Realms and their logos are trademarks of Wizards of the Coast LLC. All game graphics, icons and texts shown here are taken from the game and are the property of Beamdog and Wizards of the Coast.",
@@ -277,7 +298,7 @@ if (!I18N[lang]) lang = "en";
 const T = () => I18N[lang];
 const L = o => (o && (o[lang] || o.en)) || "";   // text from the game data in the selected language
 
-const SPELLS = window.SPELLS, FPS = 15;
+const SPELLS = window.SPELLS, REMEDIES = window.REMEDIES || {}, FPS = 15;
 const TIERS = ["S", "A", "B", "C", "X", "RP", "Spezial", "–"];
 const state = { type: "arcane", group: "level", school: null, cls: null, scene: null, persist: false, q: "" };
 const tierOf = s => (s.ratings && s.ratings[0] ? s.ratings[0].tier : "–");
@@ -416,6 +437,23 @@ function tick() {
   show();
 }
 function row(dl, k, v) { if (v !== null && v !== undefined && v !== "") dl.append(el("dt", { text: k }), el("dd", { text: v })); }
+// Why a potion or scroll helps against the open spell, for example "50 % resistance to fire damage".
+function remedyWhy(r) {
+  const t = T().remedy, list = keys => keys.map(k => t.effects[k]).join(", ");
+  if (r.kind === "immune") return r.effects.length ? t.immune(list(r.effects)) : t.immuneSpell;
+  if (r.kind === "cure") return r.effects.length ? t.cure(list(r.effects)) : t.cureSpell;
+  if (r.kind === "resist") return t.resist(t.damage[r.damage], r.percent);
+  if (r.kind === "saves") return t.saves(r.bonus);
+  if (r.kind === "magicResistance") return t.magicResistance(r.percent);
+  return t.block;
+}
+// Item icon, name and reason; opens to show the in-game description of the potion or scroll.
+function remedyRow(r) {
+  const item = REMEDIES[r.id], summary = el("summary");
+  if (item.icon) summary.append(el("img", { src: item.icon, alt: "" }));
+  summary.append(el("span", {}, el("b", { text: L(item.name) }), el("span", { class: "why", text: r.reasons.map(remedyWhy).join(" · ") })));
+  return el("details", { class: "remedy" }, summary, el("div", { class: "desc", text: L(item.description) }));
+}
 function open(s) {
   const t = T();
   cur = s; frame = 0; playing = true; loop = null;
@@ -460,7 +498,12 @@ function open(s) {
   if (s.classes.length) row(kd, t.classLabel, s.classes.map(c => t.classes[c]).join(", "));
   row(kd, t.protClass, t.sectypes[s.protectionClass]);
   if (s.counterNotes) row(kd, t.also, L(s.counterNotes) || s.counterNotes);
-  info.append(kd, el("p", { class: "note", text: t.derived }));
+  info.append(kd);
+  for (const kind of ["potion", "scroll"]) {
+    const items = (s.remedies || []).filter(r => REMEDIES[r.id] && REMEDIES[r.id].kind === kind);
+    if (items.length) info.append(el("h4", { text: t.hRemedies[kind] }), ...items.map(remedyRow));
+  }
+  info.append(el("p", { class: "note", text: t.derived }));
 
   if (s.related && s.related.length) {
     info.append(el("h4", { text: t.hRelated }));

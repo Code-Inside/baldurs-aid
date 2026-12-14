@@ -62,6 +62,7 @@ internal sealed partial class SiteBuilder(string root)
         var sprites = new Sprites(game);
         var book = new SpellBook(game, sprites, root);
         var scenes = new SceneBuilder(game, sprites);
+        var shelf = new RemedyShelf(game);
         var clock = Stopwatch.StartNew();
 
         var cache = Path.Combine(_out, "entries"); // one entry per spell, so that single spells can be rebuilt
@@ -99,6 +100,7 @@ internal sealed partial class SiteBuilder(string root)
                     item["kind"] = r.Kind;
                     return (JsonNode)item;
                 }).ToArray());
+                entry["remedies"] = shelf.Against(resRef);
                 entry["ratings"] = ratings[resRef] is { } rating ? new JsonArray(rating.DeepClone()) : new JsonArray();
                 foreach (var (key, value) in curated[resRef]?.AsObject() ?? [])
                 {
@@ -130,7 +132,8 @@ internal sealed partial class SiteBuilder(string root)
                 .Select(path => JsonNode.Parse(File.ReadAllText(path))!.AsObject()).ToList();
         }
         File.WriteAllText(Path.Combine(_site, "data.js"),
-            "window.SPELLS = " + new JsonArray(data.ToArray<JsonNode>()).ToJsonString(Json) + ";\n", Utf8);
+            "window.SPELLS = " + new JsonArray(data.ToArray<JsonNode>()).ToJsonString(Json) + ";\n"
+            + "window.REMEDIES = " + ExportRemedies(book, sprites, shelf, data).ToJsonString(Json) + ";\n", Utf8);
         File.WriteAllLines(Path.Combine(root, "spell-index.tsv"),
             data.Select(d => string.Join('\t', d["id"], d["name"]!["de"], d["name"]!["en"], d["dir"], d["scene"],
                     string.Join(',', d["notes"]!.AsArray())))
@@ -247,6 +250,36 @@ internal sealed partial class SiteBuilder(string root)
             ["notes"] = new JsonArray(notes),
         };
     }
+
+    /// <summary>
+    /// Writes the icons of the potions and scrolls the spells refer to and returns their names and descriptions by resource name.
+    /// </summary>
+    private JsonObject ExportRemedies(SpellBook book, Sprites sprites, RemedyShelf shelf, List<JsonObject> data)
+    {
+        var used = data.SelectMany(d => d["remedies"]?.AsArray() ?? []).Select(r => r!["id"]!.GetValue<string>()).ToHashSet();
+        var folder = Path.Combine(_assets, "items");
+        Directory.CreateDirectory(folder);
+        var remedies = new JsonObject();
+        foreach (var remedy in shelf.Remedies.Where(r => used.Contains(r.ResRef)))
+        {
+            var file = remedy.ResRef.ToLowerInvariant() + ".png";
+            var icon = sprites.SpellIcon(remedy.Icon);
+            icon?.SavePng(Path.Combine(folder, file));
+            var description = book.Translate(remedy.DescriptionRef);
+            remedies[remedy.ResRef] = new JsonObject
+            {
+                ["kind"] = remedy.Kind,
+                ["name"] = book.Translate(remedy.NameRef).ToJson(),
+                ["description"] = new Translated(WithoutTokens(description.De), WithoutTokens(description.En)).ToJson(),
+                ["icon"] = icon is null ? null : $"assets/items/{file}",
+            };
+        }
+        return remedies;
+    }
+
+    /// <summary>Item texts address the reader through tokens the game fills in, such as &lt;PRO_HESHE&gt;.</summary>
+    private static string WithoutTokens(string text) => text
+        .Replace("<PRO_HESHE>", "they").Replace("<PRO_HISHER>", "their").Replace("<PRO_HIMHER>", "them");
 
     /// <summary>Contact sheets of all thumbnails for checking the result, in blocks of 40 spells.</summary>
     private void WriteContactSheets(List<JsonObject> data)
