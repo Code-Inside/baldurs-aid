@@ -82,7 +82,15 @@ area or on the caster), `projectile`, `scene` (`self`, `single`, `area`, `summon
 
 ## Sources and rights
 
-- Baldur's Gate and all game graphics and texts belong to Wizards of the Coast and Beamdog.
+- Unofficial, non-commercial fan project, not affiliated with or endorsed by Beamdog or
+  Wizards of the Coast.
+- Baldur's Gate II: Enhanced Edition © Beamdog. Baldur's Gate, Dungeons & Dragons, Forgotten
+  Realms and their logos are trademarks of Wizards of the Coast LLC. All game graphics, icons
+  and texts shown by the web app are taken from the game and are the property of Beamdog and
+  Wizards of the Coast.
+- The code in this repository is released under the [MIT License](LICENSE). The license
+  covers the code only: not the game graphics, icons and texts that the build generates, and
+  not the ratings in `data/ratings.json`.
 - The ratings come from Davaeorn's "Arcane Spell Guide" and "Divine Spell Guide" on
   YouTube and are meant for the SCS mod on high difficulty. `data/ratings.json` is a
   one-time snapshot of the tier lists in the video descriptions; each entry links its video.
