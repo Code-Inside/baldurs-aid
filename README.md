@@ -49,6 +49,9 @@ once under *Settings > Pages > Deploy from a branch*. Note that this puts the ge
 graphics and texts into that branch; to keep them out of this repository, pass the URL of
 another repository: `.\deploy.ps1 -Remote https://github.com/<user>/<repo>.git`.
 
+The custom domain is kept in `site/CNAME`. GitHub reads it from the published branch: without
+that file, every deploy would remove the domain from the Pages settings.
+
 ## Layout
 
 | Path | Content |
@@ -60,6 +63,7 @@ another repository: `.\deploy.ps1 -Remote https://github.com/<user>/<repo>.git`.
 | `src/BaldursAid/SiteBuilder.cs` | Writes the images and `site/data.js` |
 | `site/index.html`, `site/logo.svg` | The web app (no framework, EN/DE) and its logo |
 | `site/favicon.ico`, `site/apple-touch-icon.png` | The logo as bitmaps, for Safari and iOS, which do not use SVG icons |
+| `site/CNAME` | Custom domain of the GitHub Pages site |
 | `deploy.ps1` | Publishes `site/` to GitHub Pages |
 | `fixes/<type>/<level>/<name>.json` | Manual corrections for single spells |
 | `data/ratings.json` | Tier ratings with a link to the video they come from |

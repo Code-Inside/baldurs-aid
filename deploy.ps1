@@ -9,6 +9,7 @@
 
     Run the build first:  dotnet run -c Release --project src/BaldursAid -- build
     One-time setup on GitHub:  Settings > Pages > Deploy from a branch > gh-pages, folder / (root)
+    The custom domain comes from site/CNAME: GitHub drops the domain if the branch has no CNAME file.
 
 .PARAMETER Remote
     Name of a git remote, or the URL of a repository (to keep the generated files out of this one).
