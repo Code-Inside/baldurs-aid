@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baldur's Aid</title>
+<!-- Safari (also on iOS) does not use SVG favicons: it takes the .ico, and the PNG for tabs and the home screen -->
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
     --stone: #2a2621; --stone-hi: #4a4338; --stone-lo: #15120f; --stone-mid: #35302a;
@@ -85,6 +88,8 @@
   .spell:hover { box-shadow: 0 0 0 1px var(--gold-hi), 0 3px 12px rgba(0,0,0,.6); }
   .spell .txt { padding: 9px 11px; min-width: 0; }
   .spell .head { display: flex; gap: 9px; align-items: center; }
+  .spell .head > div { flex: 1; min-width: 0; }
+  .spell .head .tier { align-self: flex-start; }   /* top right, also when the name wraps */
   .spell .head img { width: 40px; height: 40px; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; padding: 3px; }
   .spell .name { font-size: 16px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   .spell .sub { font-size: 12.5px; color: var(--ink-soft); }
@@ -132,7 +137,10 @@
   .remedy[open] summary::after { content: "▾"; }
   .remedy summary img { width: 46px; height: 40px; object-fit: none; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; }
   .remedy summary b { display: block; line-height: 1.25; }
-  .remedy .why { font-size: 13px; color: var(--ink-soft); }
+  .remedy .why, .helper .why { font-size: 13px; color: var(--ink-soft); }
+  .helper { display: flex; gap: 9px; align-items: center; margin-top: 6px; }
+  .helper img { width: 40px; height: 40px; padding: 3px; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; }
+  .helper b { display: block; line-height: 1.25; }
   .remedy .desc { margin: 6px 0 8px 55px; font-size: 13px; }
   .spell-link { background: none; border: 0; padding: 0; color: #7a3b16; text-decoration: underline; font: inherit; }
   .spell-link:hover { color: #a8322a; }
@@ -273,11 +281,12 @@ const I18N = {
     noMatch: "Kein Zauber passt zu diesen Filtern.", noPriest: "Im Prototyp sind noch keine Priesterzauber enthalten.", open: n => `${n} – Details öffnen`,
     close: "Schließen", pause: "Pause", play: "Abspielen", whole: "Ganzer Ablauf", scrub: "Animation spulen", noteLabel: "Hinweis: ",
     hRecognise: "Woran man ihn erkennt", whileCasting: "Beim Wirken", glowOf: s => `Leuchten der Schule ${s}`, afterwards: "Danach", statusIcon: "Dieses Icon erscheint am Portrait des Ziels.",
-    hCounter: "Gegenwehr", removedBy: "Entfernt durch", noRemover: "kein gezielter Entferner in den Spieldaten", dispel: "Magie bannen", works: "wirkt", worksNot: "wirkt nicht",
+    hCounter: "Gegenwehr", removedBy: "Entfernt durch", noRemover: "kein gezielter Entferner in den Spieldaten", dispel: "Magie bannen", works: "wirkt", worksNot: "wirkt nicht", dispelCures: "hebt die Wirkung auf, auch bei der eigenen Gruppe (Magie zerstören trifft nur Gegner)",
+    dispelSummon: "wirkt nicht: die herbeigerufene Kreatur bleibt", hSpells: "Hilfreiche Zauber",
     protClass: "Schutzklasse", also: "Außerdem", derived: "Automatisch aus den Spieldaten abgeleitet.",
     hRemedies: { potion: "Hilfreiche Tränke", scroll: "Hilfreiche Spruchrollen" },
     remedy: { immune: l => `Schützt vor ${l}`, immuneSpell: "Schützt vor diesem Zauber", block: "Blockt Zauber dieses Grades", resist: (d, p) => `${p} % Resistenz gegen ${d}`,
-      cure: l => `Hebt ${l} auf`, cureSpell: "Hebt die Wirkung dieses Zaubers auf", saves: n => `Rettungswürfe +${n}`, magicResistance: p => `${p} % Magieresistenz`,
+      cure: l => `Hebt ${l} auf`, cureSpell: "Hebt die Wirkung dieses Zaubers auf", school: "Schützt vor allen Zaubern dieser Schule", dispel: "Bannt die Wirkung", saves: n => `Rettungswürfe +${n}`, magicResistance: p => `${p} % Magieresistenz`,
       effects: { charm: "Bezauberung", fear: "Furcht", poison: "Gift", silence: "Stille", sleep: "Schlaf", slow: "Verlangsamung", stun: "Betäubung", blindness: "Blindheit", feeblemind: "Schwachsinn",
         disease: "Krankheit", deafness: "Taubheit", hold: "Festhalten", confusion: "Verwirrung", petrification: "Versteinerung", entangle: "Verstricken", web: "Netz", grease: "Schmieren", levelDrain: "Stufenentzug" },
       damage: { acid: "Säureschaden", cold: "Kälteschaden", electricity: "Elektrizitätsschaden", fire: "Feuerschaden", magic: "Magieschaden", magicFire: "magischen Feuerschaden", magicCold: "magischen Kälteschaden", poison: "Giftschaden" } },
@@ -307,11 +316,12 @@ const I18N = {
     noMatch: "No spell matches these filters.", noPriest: "The prototype does not contain priest spells yet.", open: n => `${n} – open details`,
     close: "Close", pause: "Pause", play: "Play", whole: "Whole sequence", scrub: "Scrub animation", noteLabel: "Note: ",
     hRecognise: "How to recognise it", whileCasting: "While casting", glowOf: s => `${s} school glow`, afterwards: "Afterwards", statusIcon: "This icon appears on the target's portrait.",
-    hCounter: "Counterplay", removedBy: "Removed by", noRemover: "no dedicated remover in the game data", dispel: "Dispel Magic", works: "works", worksNot: "does not work",
+    hCounter: "Counterplay", removedBy: "Removed by", noRemover: "no dedicated remover in the game data", dispel: "Dispel Magic", works: "works", worksNot: "does not work", dispelCures: "ends the effects, also on your own party (Remove Magic hits enemies only)",
+    dispelSummon: "does not work: the summoned creature stays", hSpells: "Helpful spells",
     protClass: "Protection class", also: "Also", derived: "Derived automatically from the game data.",
     hRemedies: { potion: "Helpful potions", scroll: "Helpful scrolls" },
     remedy: { immune: l => `Protects against ${l}`, immuneSpell: "Protects against this spell", block: "Blocks spells of this level", resist: (d, p) => `${p}% resistance to ${d}`,
-      cure: l => `Cures ${l}`, cureSpell: "Ends the effects of this spell", saves: n => `Saving throws +${n}`, magicResistance: p => `${p}% magic resistance`,
+      cure: l => `Cures ${l}`, cureSpell: "Ends the effects of this spell", school: "Protects against all spells of this school", dispel: "Dispels the effects", saves: n => `Saving throws +${n}`, magicResistance: p => `${p}% magic resistance`,
       effects: { charm: "charm", fear: "fear", poison: "poison", silence: "silence", sleep: "sleep", slow: "slow", stun: "stun", blindness: "blindness", feeblemind: "feeblemind",
         disease: "disease", deafness: "deafness", hold: "hold", confusion: "confusion", petrification: "petrification", entangle: "entangle", web: "web", grease: "grease", levelDrain: "level drain" },
       damage: { acid: "acid damage", cold: "cold damage", electricity: "electricity damage", fire: "fire damage", magic: "magic damage", magicFire: "magical fire damage", magicCold: "magical cold damage", poison: "poison damage" } },
@@ -352,10 +362,19 @@ const tierOf = s => (s.ratings && s.ratings[0] ? s.ratings[0].tier : "–");
 const sheets = {}, previews = {};
 let fullSheet = null;
 function sheet(s) { if (!fullSheet || fullSheet.id !== s.id) { const i = new Image(); i.src = s.sheet; fullSheet = { id: s.id, img: i }; } return fullSheet.img; }
-function preview(s) { if (!previews[s.id]) { const i = new Image(); i.decoding = "async"; i.src = s.preview; previews[s.id] = i; } return previews[s.id]; }
+// Preview sheets are decoded in the background into a bitmap before the first frame is drawn. Drawing an image that is
+// not decoded yet decodes it on the spot: for the dozen rows of the first view, that froze the page for a second or more.
+function preview(s) {
+  if (!(s.id in previews)) {
+    previews[s.id] = null;
+    fetch(s.preview).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { if (previews[s.id] === null) previews[s.id] = b; else b.close(); }, () => {});   // closed: row out of view again
+  }
+  return previews[s.id];
+}
+function release(id) { if (previews[id]) previews[id].close(); delete previews[id]; }
 function draw(canvas, s, frame, small) {
   const img = small ? preview(s) : sheet(s), ctx = canvas.getContext("2d");
-  if (!img.complete || !img.naturalWidth) return;
+  if (small ? !img : !img.complete || !img.naturalWidth) return;
   const k = small ? 2 : 1, w = s.w / k, h = s.h / k;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, (frame % s.cols) * w, Math.floor(frame / s.cols) * h, w, h, 0, 0, canvas.width, canvas.height);
@@ -404,10 +423,13 @@ document.getElementById("l-about").onclick = () => wel.showModal();
 const visible = new Map();
 const watcher = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) visible.set(e.target, e.target._spell);
-  else { visible.delete(e.target); delete previews[e.target._spell.id]; }   // free the memory again
+  else { visible.delete(e.target); release(e.target._spell.id); }   // free the memory again
 }), { rootMargin: "200px" });
 let clock = 0;
-setInterval(() => { clock++; if (!document.hidden && !dlg.open) visible.forEach((s, c) => draw(c, s, clock % s.frames, true)); }, 1000 / FPS);
+// "Reduce motion" in the system settings: the list shows a still of the effect instead of the animation.
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const stillFrame = s => { const p = s.phases[s.phases.length - 1].start; return Math.min(s.frames - 1, p + Math.max(2, Math.floor((s.frames - p) / 3))); };
+setInterval(() => { clock++; if (!document.hidden && !dlg.open) visible.forEach((s, c) => draw(c, s, still.matches ? stillFrame(s) : clock % s.frames, true)); }, 1000 / FPS);
 
 function cue(s) {
   const p = el("p", { class: "cue" });
@@ -466,7 +488,7 @@ function renderList() {
     && (!state.persist || s.persistent) && (!state.q || Object.values(s.name).some(n => n.toLowerCase().includes(state.q))));
   const host = document.getElementById("list");
   visible.clear(); watcher.disconnect(); host.replaceChildren();
-  for (const id in previews) delete previews[id];   // release the preview sheets of the old list
+  for (const id in previews) release(id);   // release the preview sheets of the old list
   if (!welcomed) return;
   if (!list.length) { host.append(el("p", { class: "empty", text: SPELLS.some(s => s.type === state.type) ? t.noMatch : t.noPriest })); return; }
   const g = GROUPS[state.group], groups = new Map();
@@ -505,6 +527,7 @@ function remedyWhy(r) {
   if (r.kind === "resist") return t.resist(t.damage[r.damage], r.percent);
   if (r.kind === "saves") return t.saves(r.bonus);
   if (r.kind === "magicResistance") return t.magicResistance(r.percent);
+  if (r.kind === "school" || r.kind === "dispel") return t[r.kind];
   return t.block;
 }
 // Item icon, name and reason; opens to show the in-game description of the potion or scroll.
@@ -513,6 +536,13 @@ function remedyRow(r) {
   if (item.icon) summary.append(el("img", { src: item.icon, alt: "" }));
   summary.append(el("span", {}, el("b", { text: L(item.name) }), el("span", { class: "why", text: r.reasons.map(remedyWhy).join(" · ") })));
   return el("details", { class: "remedy" }, summary, el("div", { class: "desc", text: L(item.description) }));
+}
+// Spell icon, name as a link to the spell and the reason it helps against the open spell.
+function spellHelpRow(r, spellRef, suffix) {
+  const target = SPELLS.find(x => x.id === r.id), line = el("div", { class: "helper" });
+  if (target.icon) line.append(el("img", { src: target.icon, alt: "" }));
+  line.append(el("span", {}, el("b", {}, spellRef({ ...target.name, id: r.id }, suffix)), el("span", { class: "why", text: r.reasons.map(remedyWhy).join(" · ") })));
+  return line;
 }
 function open(s) {
   const t = T();
@@ -553,12 +583,18 @@ function open(s) {
   if (!s.removedBy.length) rd.textContent = t.noRemover;
   s.removedBy.forEach((r, i) => { if (i) rd.append(", "); rd.append(spellRef(r)); });
   kd.append(el("dt", { text: t.removedBy }), rd);
-  if (s.scene === "self" || s.scene === "summon") row(kd, t.dispel, s.dispellable ? t.works : t.worksNot);
+  // Dispel Magic: removes a blessing of the enemy, frees the own party from an attack; nothing to say if nothing lasts
+  if (s.scene === "summon") row(kd, t.dispel, t.dispelSummon);
+  else if (s.dispellable != null) row(kd, t.dispel, !s.dispellable ? t.worksNot : s.hostile ? t.dispelCures : t.works);
   if (s.type === "arcane") row(kd, t.school, t.schools[s.school]);
   if (s.classes.length) row(kd, t.classLabel, s.classes.map(c => t.classes[c]).join(", "));
   row(kd, t.protClass, t.sectypes[s.protectionClass]);
   if (s.counterNotes) row(kd, t.also, L(s.counterNotes) || s.counterNotes);
   info.append(kd);
+  const helpers = (s.counterSpells || []).filter(r => SPELLS.some(x => x.id === r.id));
+  // the same spell in both books (Dispel Magic): tell them apart by the book
+  const book = r => { const x = SPELLS.find(y => y.id === r.id); return helpers.filter(h => L(SPELLS.find(y => y.id === h.id).name) === L(x.name)).length > 1 ? ` (${t[x.type]})` : ""; };
+  if (helpers.length) info.append(el("h4", { text: t.hSpells }), ...helpers.map(r => spellHelpRow(r, spellRef, book(r))));
   for (const kind of ["potion", "scroll"]) {
     const items = (s.remedies || []).filter(r => REMEDIES[r.id] && REMEDIES[r.id].kind === kind);
     if (items.length) info.append(el("h4", { text: t.hRemedies[kind] }), ...items.map(remedyRow));
@@ -585,7 +621,7 @@ function open(s) {
   if (s.tip) info.append(el("h4", { text: t.hTip }), el("p", { text: L(s.tip) || s.tip }));
 
   info.append(el("h4", { text: t.hDesc }), el("div", { class: "desc", text: L(s.description) }));
-  const img = sheet(s); if (!img.complete) img.onload = show;
+  const img = sheet(s); if (!img.complete) img.decode().then(() => { if (cur === s) show(); }, () => {});
   if (!dlg.open) dlg.showModal();
   show();
   clearInterval(ticker); ticker = setInterval(tick, 1000 / FPS);

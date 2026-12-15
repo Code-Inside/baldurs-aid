@@ -5,7 +5,7 @@ using BaldursAid.InfinityEngine;
 namespace BaldursAid.Spells;
 
 /// <summary>One effect of a spell ability (feature block of the SPL file).</summary>
-internal readonly record struct SpellEffect(int Opcode, uint Parameter1, uint Parameter2, string Resource, bool Dispellable);
+internal readonly record struct SpellEffect(int Opcode, uint Parameter1, uint Parameter2, string Resource);
 
 /// <summary>Reads spells from the game data and works out what each one looks like and how spells relate.</summary>
 internal sealed partial class SpellBook(GameArchive game, Sprites sprites, string root)
@@ -60,7 +60,7 @@ internal sealed partial class SpellBook(GameArchive game, Sprites sprites, strin
     private static readonly int[] GenericOpcodes = [12, 17, 67, 111, 127, 146, 147, 148, 177];
 
     /// <summary>Opcodes that only change how something looks.</summary>
-    private static readonly HashSet<int> CosmeticOpcodes =
+    public static readonly HashSet<int> CosmeticOpcodes =
     [
         141, 174, 215, 139, 142, 328, 321, 206, 318, 324, 265, 240, 169, 296, 290, 291, 315, 7, 8, 9, 50, 51, 52,
         61, 66, 140, 184, 187, 282, 330, 335, 336, 327, 269, 271, 273, 23, 161,
@@ -145,7 +145,6 @@ internal sealed partial class SpellBook(GameArchive game, Sprites sprites, strin
         foreach (var effect in Effects(data))
         {
             var resource = effect.Resource;
-            spell.Dispellable |= effect.Dispellable;
             if (effect is { Opcode: 215, Parameter2: 1 })
             {
                 spell.AtPoint.Add(resource);
@@ -263,14 +262,14 @@ internal sealed partial class SpellBook(GameArchive game, Sprites sprites, strin
         for (var i = 0; i < count; i++)
         {
             var o = table + 0x30 * (first + i);
-            yield return new SpellEffect(spl.U16(o), spl.U32(o + 4), spl.U32(o + 8), spl.ResRef(o + 0x14), (spl[o + 0x0D] & 1) != 0);
+            yield return new SpellEffect(spl.U16(o), spl.U32(o + 4), spl.U32(o + 8), spl.ResRef(o + 0x14));
         }
     }
 
     private Summon ReadSummon(string creature)
     {
         var cre = game.Require(creature, "CRE");
-        return new Summon(creature, cre.U32(8), sprites.AnimationPrefix(cre.U32(0x28)), cre[0x2C..0x33].Select(b => (int)b).ToArray());
+        return new Summon(creature, cre.U32(8), sprites.AnimationPrefix(cre.U32(0x28)), cre[0x2C..0x33].Select(b => (int)b).ToArray(), cre[0x275]);
     }
 
     /// <summary>Creatures of a summoning table (opcode 127): the 2DA is named directly or found via SMTABLES.</summary>
@@ -438,6 +437,50 @@ internal sealed partial class SpellBook(GameArchive game, Sprites sprites, strin
             }
         }
         return removers;
+    }
+
+    /// <summary>
+    /// Which spells destroy creatures of a gender (GENDER.IDS: 6 = summoned, 7 = illusionary)? Death Spell, for example,
+    /// removes summoned creatures with an effect for that gender only (opcode 177 with IDS file 7, killing or removing).
+    /// Gender -> spells.
+    /// </summary>
+    public Dictionary<int, List<(uint NameRef, string ResRef)>> Destroyers()
+    {
+        const uint genderIds = 7;
+        var destroyers = new Dictionary<int, List<(uint, string)>>();
+        foreach (var name in game.Names("SPL").Where(n => RegularSpellName().IsMatch(n)))
+        {
+            var data = game.Require(name, "SPL");
+            if (game.String(data.U32(8)) == "")
+            {
+                continue;
+            }
+            foreach (var effect in Effects(data).Where(e => e.Opcode == 177 && e.Parameter2 == genderIds))
+            {
+                if (game.Get(effect.Resource, "EFF") is { } eff && eff.U32(0x10) is 13 or 168) // kill / remove creature
+                {
+                    var list = destroyers.TryGetValue((int)effect.Parameter1, out var l) ? l : destroyers[(int)effect.Parameter1] = [];
+                    if (!list.Contains((data.U32(8), name)))
+                    {
+                        list.Add((data.U32(8), name));
+                    }
+                }
+            }
+        }
+        return destroyers;
+    }
+
+    /// <summary>Whether the projectile of a spell leaves the caster's allies alone (area flag "not affect allies").</summary>
+    public bool SparesAllies(string resRef)
+    {
+        var data = game.Require(resRef, "SPL");
+        if (LastAbility(data) is not { } ability)
+        {
+            return false;
+        }
+        _projectileNames ??= ReadProjectileNames();
+        return _projectileNames.TryGetValue(data.U16(ability + 0x26) - 1, out var name) && game.Get(name, "PRO") is { Length: >= 0x204 } pro
+               && pro.U16(8) == 3 && (pro.U32(0x200) & 0x40) != 0;
     }
 
     /// <summary>

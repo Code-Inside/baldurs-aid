@@ -2,7 +2,7 @@
 
 "Ah, so that was the spell." A small web app that shows what every spell of
 *Baldur's Gate II: Enhanced Edition* looks like in the game: casting, flight and impact,
-plus icon, description, counters, helpful potions and scrolls and a community rating.
+plus icon, description, counters, helpful spells, potions and scrolls and a community rating.
 
 Unofficial fan project. **This repository contains no game data.** Graphics and texts are
 generated locally from your own installation of the game and are excluded via `.gitignore`.
@@ -55,10 +55,11 @@ another repository: `.\deploy.ps1 -Remote https://github.com/<user>/<repo>.git`.
 |---|---|
 | `src/BaldursAid/InfinityEngine/` | Readers for the game formats (KEY/BIFF, TLK, BAM) |
 | `src/BaldursAid/Imaging/` | RGBA image with compositing; PNG and WebP files |
-| `src/BaldursAid/Spells/` | Reads spells and effects, colours figures, finds the potions and scrolls that help against a spell |
+| `src/BaldursAid/Spells/` | Reads spells and effects, colours figures, finds the spells, potions and scrolls that help against a spell |
 | `src/BaldursAid/Scenes/` | Assembles the scene of a spell frame by frame |
 | `src/BaldursAid/SiteBuilder.cs` | Writes the images and `site/data.js` |
 | `site/index.html`, `site/logo.svg` | The web app (no framework, EN/DE) and its logo |
+| `site/favicon.ico`, `site/apple-touch-icon.png` | The logo as bitmaps, for Safari and iOS, which do not use SVG icons |
 | `deploy.ps1` | Publishes `site/` to GitHub Pages |
 | `fixes/<type>/<level>/<name>.json` | Manual corrections for single spells |
 | `data/ratings.json` | Tier ratings with a link to the video they come from |

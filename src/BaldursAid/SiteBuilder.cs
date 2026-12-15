@@ -62,7 +62,6 @@ internal sealed partial class SiteBuilder(string root)
         var sprites = new Sprites(game);
         var book = new SpellBook(game, sprites, root);
         var scenes = new SceneBuilder(game, sprites);
-        var shelf = new RemedyShelf(game);
         var clock = Stopwatch.StartNew();
 
         var cache = Path.Combine(_out, "entries"); // one entry per spell, so that single spells can be rebuilt
@@ -80,6 +79,8 @@ internal sealed partial class SiteBuilder(string root)
         }
         var related = book.Related();
         var everything = book.AllSpells();
+        var shelf = new RemedyShelf(game, everything, book.SparesAllies);
+        var destroyers = book.Destroyers();
         var spells = wanted.Count > 0 ? book.Find(wanted, everything) : small ? [.. SmallSelection] : everything;
 
         var data = new List<JsonObject>();
@@ -92,7 +93,10 @@ internal sealed partial class SiteBuilder(string root)
                 var spell = book.Details(resRef);
                 name = spell.Name;
                 var scene = scenes.Build(spell);
-                var entry = Export(book, sprites, spell, scene, removers);
+                var entry = Export(book, sprites, spell, scene, removers, destroyers);
+                // Dispel Magic does not touch summoned creatures: only what is on them
+                entry["dispellable"] = spell.Scene == "summon" ? false : shelf.Dispellable(resRef);
+                entry["hostile"] = shelf.Hostile(resRef);
                 entry["related"] = new JsonArray(related.GetValueOrDefault(resRef, []).Select(r =>
                 {
                     var item = book.Translate(r.NameRef).ToJson();
@@ -100,7 +104,8 @@ internal sealed partial class SiteBuilder(string root)
                     item["kind"] = r.Kind;
                     return (JsonNode)item;
                 }).ToArray());
-                entry["remedies"] = shelf.Against(resRef);
+                entry["remedies"] = shelf.Against(resRef, spells: false);
+                entry["counterSpells"] = shelf.Against(resRef, spells: true);
                 entry["ratings"] = ratings[resRef] is { } rating ? new JsonArray(rating.DeepClone()) : new JsonArray();
                 foreach (var (key, value) in curated[resRef]?.AsObject() ?? [])
                 {
@@ -152,7 +157,8 @@ internal sealed partial class SiteBuilder(string root)
     }
 
     /// <summary>Writes the images of one spell and returns its entry for site/data.js.</summary>
-    private JsonObject Export(SpellBook book, Sprites sprites, Spell spell, Scene scene, Dictionary<uint, List<(uint MaxLevel, uint NameRef, string ResRef)>> removers)
+    private JsonObject Export(SpellBook book, Sprites sprites, Spell spell, Scene scene, Dictionary<uint, List<(uint MaxLevel, uint NameRef, string ResRef)>> removers,
+        Dictionary<int, List<(uint NameRef, string ResRef)>> destroyers)
     {
         var directory = book.Directory(spell);
         var relative = "assets/spells/" + directory;
@@ -206,7 +212,10 @@ internal sealed partial class SiteBuilder(string root)
         var seen = new HashSet<string>();
         var candidates = removers.GetValueOrDefault((uint)spell.SecondaryType, [])
             .Where(r => r.MaxLevel >= spell.Level && r.ResRef != spell.ResRef)
-            .Select(r => (r.NameRef, r.ResRef)).Distinct().OrderBy(r => r.ResRef, StringComparer.Ordinal);
+            .Select(r => (r.NameRef, r.ResRef))
+            // a summoned creature is removed by the spells that destroy creatures of its gender (Death Spell: summoned)
+            .Concat(spell.Summons.TakeLast(1).SelectMany(s => destroyers.GetValueOrDefault(s.Gender, [])))
+            .Distinct().OrderBy(r => r.ResRef, StringComparer.Ordinal);
         foreach (var (nameRef, resRef) in candidates)
         {
             var name = book.Translate(nameRef);
@@ -232,7 +241,6 @@ internal sealed partial class SiteBuilder(string root)
             ["range"] = spell.Range,
             ["protectionClass"] = spell.SecondaryType,
             ["persistent"] = spell.Icons.Count > 0 || spell.Mirror != 0 || hardcodedEffect,
-            ["dispellable"] = spell.Dispellable,
             ["removedBy"] = removedBy,
             ["summons"] = new JsonArray(spell.Summons.TakeLast(1).Select(s => (JsonNode)book.Translate(s.NameRef).ToJson()).ToArray()),
             ["description"] = book.Translate(spell.DescriptionRef).ToJson(),

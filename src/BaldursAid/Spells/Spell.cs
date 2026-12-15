@@ -8,8 +8,8 @@ internal sealed record Translated(string De, string En)
     public JsonObject ToJson() => new() { ["de"] = De, ["en"] = En };
 }
 
-/// <summary>A creature a spell summons.</summary>
-internal sealed record Summon(string Creature, uint NameRef, string? AnimationPrefix, int[] Colors);
+/// <summary>A creature a spell summons. Gender as in GENDER.IDS: 6 = summoned, 9 = summoned demon, ...</summary>
+internal sealed record Summon(string Creature, uint NameRef, string? AnimationPrefix, int[] Colors, int Gender);
 
 /// <summary>The projectile of a spell (PRO file). The area fields are only set for area projectiles.</summary>
 internal sealed class Projectile
@@ -63,7 +63,6 @@ internal sealed class Spell
     public int Target { get; set; }
     public int Range { get; set; }
     public int CastTime { get; set; }
-    public bool Dispellable { get; set; }
     public List<Summon> Summons { get; } = [];
 
     /// <summary>Effects played at the target point (summoning portals).</summary>
