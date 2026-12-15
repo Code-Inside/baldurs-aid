@@ -138,6 +138,7 @@
   .remedy summary img { width: 46px; height: 40px; object-fit: none; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; }
   .remedy summary b { display: block; line-height: 1.25; }
   .remedy .why, .helper .why { font-size: 13px; color: var(--ink-soft); }
+  .remedy .casts { display: block; font-style: italic; }
   .helper { display: flex; gap: 9px; align-items: center; margin-top: 6px; }
   .helper img { width: 40px; height: 40px; padding: 3px; image-rendering: pixelated; flex: none; background: #1b1610; border: 1px solid #1a140c; border-radius: 3px; }
   .helper b { display: block; line-height: 1.25; }
@@ -282,7 +283,7 @@ const I18N = {
     close: "Schließen", pause: "Pause", play: "Abspielen", whole: "Ganzer Ablauf", scrub: "Animation spulen", noteLabel: "Hinweis: ",
     hRecognise: "Woran man ihn erkennt", whileCasting: "Beim Wirken", glowOf: s => `Leuchten der Schule ${s}`, afterwards: "Danach", statusIcon: "Dieses Icon erscheint am Portrait des Ziels.",
     hCounter: "Gegenwehr", removedBy: "Entfernt durch", noRemover: "kein gezielter Entferner in den Spieldaten", dispel: "Magie bannen", works: "wirkt", worksNot: "wirkt nicht", dispelCures: "hebt die Wirkung auf, auch bei der eigenen Gruppe (Magie zerstören trifft nur Gegner)",
-    dispelSummon: "wirkt nicht: die herbeigerufene Kreatur bleibt", hSpells: "Hilfreiche Zauber",
+    dispelSummon: "wirkt nicht: die herbeigerufene Kreatur bleibt", hSpells: "Hilfreiche Zauber", casts: "Spruchrolle, wirkt den Zauber",
     protClass: "Schutzklasse", also: "Außerdem", derived: "Automatisch aus den Spieldaten abgeleitet.",
     hRemedies: { potion: "Hilfreiche Tränke", scroll: "Hilfreiche Spruchrollen" },
     remedy: { immune: l => `Schützt vor ${l}`, immuneSpell: "Schützt vor diesem Zauber", block: "Blockt Zauber dieses Grades", resist: (d, p) => `${p} % Resistenz gegen ${d}`,
@@ -317,7 +318,7 @@ const I18N = {
     close: "Close", pause: "Pause", play: "Play", whole: "Whole sequence", scrub: "Scrub animation", noteLabel: "Note: ",
     hRecognise: "How to recognise it", whileCasting: "While casting", glowOf: s => `${s} school glow`, afterwards: "Afterwards", statusIcon: "This icon appears on the target's portrait.",
     hCounter: "Counterplay", removedBy: "Removed by", noRemover: "no dedicated remover in the game data", dispel: "Dispel Magic", works: "works", worksNot: "does not work", dispelCures: "ends the effects, also on your own party (Remove Magic hits enemies only)",
-    dispelSummon: "does not work: the summoned creature stays", hSpells: "Helpful spells",
+    dispelSummon: "does not work: the summoned creature stays", hSpells: "Helpful spells", casts: "Scroll that casts the spell",
     protClass: "Protection class", also: "Also", derived: "Derived automatically from the game data.",
     hRemedies: { potion: "Helpful potions", scroll: "Helpful scrolls" },
     remedy: { immune: l => `Protects against ${l}`, immuneSpell: "Protects against this spell", block: "Blocks spells of this level", resist: (d, p) => `${p}% resistance to ${d}`,
@@ -531,10 +532,13 @@ function remedyWhy(r) {
   return t.block;
 }
 // Item icon, name and reason; opens to show the in-game description of the potion or scroll.
-function remedyRow(r) {
-  const item = REMEDIES[r.id], summary = el("summary");
+// A priest scroll names the spell it casts, because it often has the very name of that spell.
+function remedyRow(r, spellRef) {
+  const item = REMEDIES[r.id], summary = el("summary"), spell = item.casts && SPELLS.find(x => x.id === item.casts);
   if (item.icon) summary.append(el("img", { src: item.icon, alt: "" }));
-  summary.append(el("span", {}, el("b", { text: L(item.name) }), el("span", { class: "why", text: r.reasons.map(remedyWhy).join(" · ") })));
+  const text = el("span", {}, el("b", { text: L(item.name) }), el("span", { class: "why", text: r.reasons.map(remedyWhy).join(" · ") }));
+  if (spell) text.append(el("span", { class: "why casts" }, T().casts, " ", spellRef({ ...spell.name, id: spell.id }, ` (${T()[spell.type]})`)));
+  summary.append(text);
   return el("details", { class: "remedy" }, summary, el("div", { class: "desc", text: L(item.description) }));
 }
 // Spell icon, name as a link to the spell and the reason it helps against the open spell.
@@ -597,7 +601,7 @@ function open(s) {
   if (helpers.length) info.append(el("h4", { text: t.hSpells }), ...helpers.map(r => spellHelpRow(r, spellRef, book(r))));
   for (const kind of ["potion", "scroll"]) {
     const items = (s.remedies || []).filter(r => REMEDIES[r.id] && REMEDIES[r.id].kind === kind);
-    if (items.length) info.append(el("h4", { text: t.hRemedies[kind] }), ...items.map(remedyRow));
+    if (items.length) info.append(el("h4", { text: t.hRemedies[kind] }), ...items.map(r => remedyRow(r, spellRef)));
   }
   info.append(el("p", { class: "note", text: t.derived }));
 

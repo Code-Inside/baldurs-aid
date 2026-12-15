@@ -276,6 +276,7 @@ internal sealed partial class SiteBuilder(string root)
             var description = book.Translate(remedy.DescriptionRef);
             remedies[remedy.ResRef] = new JsonObject
             {
+                ["casts"] = CastSpell(book, remedy, data),
                 ["kind"] = remedy.Kind,
                 ["name"] = book.Translate(remedy.NameRef).ToJson(),
                 ["description"] = new Translated(WithoutTokens(description.De), WithoutTokens(description.En)).ToJson(),
@@ -283,6 +284,24 @@ internal sealed partial class SiteBuilder(string root)
             };
         }
         return remedies;
+    }
+
+    /// <summary>
+    /// The spell of the web app that a scroll casts: the spell itself, or the book spell of the same name when the scroll
+    /// casts a copy of its own. Null if the scroll casts nothing or no such spell is in the web app.
+    /// </summary>
+    private static string? CastSpell(SpellBook book, Remedy remedy, List<JsonObject> data)
+    {
+        if (remedy.Casts is not { } cast)
+        {
+            return null;
+        }
+        if (data.Any(d => d["id"]!.GetValue<string>() == cast))
+        {
+            return cast;
+        }
+        var name = book.ReadSpell(cast).Name;
+        return data.FirstOrDefault(d => name != "" && d["name"]!["de"]!.GetValue<string>() == name)?["id"]!.GetValue<string>();
     }
 
     /// <summary>Item texts address the reader through tokens the game fills in, such as &lt;PRO_HESHE&gt;.</summary>

@@ -15,8 +15,11 @@ internal readonly record struct Feature(int Opcode, int Target, int Power, uint 
     public bool Dispellable => (Resist & 1) != 0;
 }
 
-/// <summary>A potion or scroll ("potion" / "scroll") that can be bought somewhere in the game, or a spell ("spell").</summary>
-internal sealed record Remedy(string ResRef, string Kind, uint NameRef, uint DescriptionRef, string Icon, List<Feature> Effects);
+/// <summary>
+/// A potion or scroll ("potion" / "scroll") that can be bought somewhere in the game, or a spell ("spell").
+/// Casts: the spell a priest scroll casts on its reader, if any.
+/// </summary>
+internal sealed record Remedy(string ResRef, string Kind, uint NameRef, uint DescriptionRef, string Icon, List<Feature> Effects, string? Casts = null);
 
 /// <summary>
 /// Works out which potions, scrolls and spells help against which spell, from the effects of both:
@@ -85,17 +88,19 @@ internal sealed class RemedyShelf
                 continue;
             }
             var effects = new List<Feature>();
+            string? casts = null;
             foreach (var effect in Enumerable.Range(0, item.U16(0x68)).SelectMany(i => Features(item, (int)item.U32(0x64) + 0x38 * i)))
             {
                 effects.Add(effect);
                 if (effect.Opcode is 146 or 148 && game.Has(effect.Resource, "SPL")) // priest scrolls cast their spell on the reader
                 {
+                    casts ??= effect.Resource;
                     effects.AddRange(SpellFeatures(effect.Resource, [effect.Resource], depth: 2)); // that spell only, not what it casts in turn
                 }
             }
             if (effects.All(e => e.Opcode != LearnSpellOpcode))
             {
-                Remedies.Add(new Remedy(name, kind, Text(item, 0x0C, 0x08), Text(item, 0x54, 0x50), item.ResRef(0x3A), effects));
+                Remedies.Add(new Remedy(name, kind, Text(item, 0x0C, 0x08), Text(item, 0x54, 0x50), item.ResRef(0x3A), effects, casts));
             }
         }
         foreach (var name in spells)
